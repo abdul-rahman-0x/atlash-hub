@@ -3,14 +3,15 @@
 import { db } from "@/db";
 import { products, productVotes } from "@/db/schema";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { getCurrentSession } from "@/lib/auth-session";
 import { FormState } from "@/types";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, gte, sql } from "drizzle-orm";
 import { z } from "zod";
+import { sendAdminNewSubmissionEmail } from "@/lib/email/admin-notification";
 
 function sanitizeUrl(url: string): string {
     let sanitized = url.trim();
-
     if (!sanitized) return "";
 
     if (!/^https?:\/\//i.test(sanitized)) {
@@ -74,9 +75,7 @@ async function generateUniqueSlug(name: string): Promise<string> {
         }
 
         const shortId = Math.random().toString(36).substring(2, 6);
-
         slug = `${baseSlug}-${shortId}`;
-
         counter++;
 
         if (counter > 5) {
@@ -128,6 +127,29 @@ export async function addProductAction(
     }
 
     try {
+        // Rate-Limit Guard: Max 3 submissions per rolling 24 hours per user
+        const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
+        const [recentSubmissions] = await db
+            .select({ count: sql<number>`count(*)` })
+            .from(products)
+            .where(
+                and(
+                    eq(products.userId, session.user.id),
+                    gte(products.createAt, oneDayAgo),
+                ),
+            );
+
+        if (Number(recentSubmissions?.count ?? 0) >= 3) {
+            return {
+                success: false,
+                message: "Daily submission limit reached. You can submit up to 3 products every 24 hours.",
+                errors: {
+                    rateLimit: ["Daily submission limit reached (max 3/day)."],
+                },
+                timestamp: Date.now(),
+            };
+        }
+
         const uniqueSlug = await generateUniqueSlug(result.data.name);
 
         const cleanTags = result.data.tags
@@ -136,21 +158,35 @@ export async function addProductAction(
             .filter(Boolean)
             .slice(0, 6);
 
-        await db.insert(products).values({
-            name: result.data.name,
-            slug: uniqueSlug,
-            tagline: result.data.tagline,
-            description: result.data.description,
-            websiteUrl: result.data.websiteUrl,
-            tags: cleanTags,
-            userId: session.user.id,
-            submittedBy: session.user.name || "Anonymous",
-            status: "pending",
-        });
+        const [insertedProduct] = await db
+            .insert(products)
+            .values({
+                name: result.data.name,
+                slug: uniqueSlug,
+                tagline: result.data.tagline,
+                description: result.data.description,
+                websiteUrl: result.data.websiteUrl,
+                tags: cleanTags,
+                userId: session.user.id,
+                submittedBy: session.user.name || "Anonymous",
+                status: "pending",
+            })
+            .returning();
 
         revalidatePath("/");
         revalidatePath("/explore");
         revalidatePath("/submit");
+
+        // Non-blocking side effect: executes immediately after HTTP response is returned
+        after(async () => {
+            await sendAdminNewSubmissionEmail({
+                productName: insertedProduct.name,
+                tagline: insertedProduct.tagline ?? "",
+                slug: insertedProduct.slug,
+                submittedBy: insertedProduct.submittedBy ?? "Anonymous",
+                websiteUrl: insertedProduct.websiteUrl ?? "",
+            });
+        });
 
         return {
             success: true,
