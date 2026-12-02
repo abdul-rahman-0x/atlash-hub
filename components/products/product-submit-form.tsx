@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useActionState, useEffect } from "react";
+import React, { useActionState, useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -29,33 +30,31 @@ const LIMITS = {
 } as const;
 
 export default function ProductSubmitForm() {
+    const router = useRouter();
+
     const [state, formAction, isPending] = useActionState(
         addProductAction,
         initialState,
     );
 
-    const { errors, success } = state;
+    const { errors, success, timestamp } = state;
+
+    // Guard against duplicate toast execution on client re-renders or browser Back/Forward traversal
+    const handledTimestampRef = useRef<unknown>(null);
 
     useEffect(() => {
-        if (!success) return;
+        if (!success || !timestamp || handledTimestampRef.current === timestamp) return;
 
-        toast.success("Project submitted successfully", {
-            description: "Your entry has been queued for verification.",
-            duration: 5000,
-        });
+        handledTimestampRef.current = timestamp;
 
-        const form = document.getElementById(
-            "product-submit-form",
-        ) as HTMLFormElement | null;
-
-        form?.reset();
-    }, [success, state.timestamp]);
+        toast.success("Project submitted! Queued for moderator review.");
+        router.push("/explore");
+    }, [success, timestamp, router]);
 
     const getFieldErrors = (fieldName: string): string[] => {
         if (!errors) return [];
 
         const typedErrors = errors as Record<string, string[]>;
-
         return typedErrors[fieldName] ?? [];
     };
 
@@ -65,7 +64,7 @@ export default function ProductSubmitForm() {
 
         return (
             <div aria-live="polite" className="pt-1">
-                <p className="text-[11px] font-bold leading-4 text-red-500">
+                <p className="text-[11px] font-bold leading-4 text-red-500 font-mono">
                     {fieldErrors[0]}
                 </p>
             </div>
@@ -91,11 +90,19 @@ export default function ProductSubmitForm() {
                         </p>
                     </header>
 
+                    {/* Server-level validation or rate limit error alert */}
+                    {!success && state.message && (
+                        <div className="mb-5 rounded-none border-2 border-red-500 bg-[#FFF5F5] p-3 text-xs font-mono font-bold text-red-600 shadow-[2px_2px_0px_0px_#000]">
+                            {state.message}
+                        </div>
+                    )}
+
                     <form
                         id="product-submit-form"
                         action={formAction}
                         className="space-y-4 text-left">
                         <div className="space-y-5">
+                            {/* 1. Project Name */}
                             <div className="space-y-1.5">
                                 <Label
                                     htmlFor="name"
@@ -118,6 +125,7 @@ export default function ProductSubmitForm() {
                                 {fieldError("name")}
                             </div>
 
+                            {/* 2. Live Website URL */}
                             <div className="space-y-1.5">
                                 <Label
                                     htmlFor="websiteUrl"
@@ -141,6 +149,7 @@ export default function ProductSubmitForm() {
                                 {fieldError("websiteUrl")}
                             </div>
 
+                            {/* 3. One-Line Tagline */}
                             <div className="space-y-1.5">
                                 <Label
                                     htmlFor="tagline"
@@ -162,6 +171,7 @@ export default function ProductSubmitForm() {
                                 {fieldError("tagline")}
                             </div>
 
+                            {/* 4. Categorical Tags */}
                             <div className="space-y-1.5">
                                 <Label
                                     htmlFor="tags"
@@ -186,6 +196,7 @@ export default function ProductSubmitForm() {
                                 {fieldError("tags")}
                             </div>
 
+                            {/* 5. Description / Project Overview */}
                             <div className="space-y-1.5">
                                 <div className="flex items-center justify-between">
                                     <Label
@@ -195,7 +206,7 @@ export default function ProductSubmitForm() {
                                         <span className="text-red-500 ml-0.5">*</span>
                                     </Label>
 
-                                    <span className="text-[10px] font-bold text-muted-foreground">
+                                    <span className="text-[10px] font-bold text-muted-foreground font-mono">
                                         Max {LIMITS.description} characters
                                     </span>
                                 </div>
@@ -213,6 +224,7 @@ export default function ProductSubmitForm() {
                             </div>
                         </div>
 
+                        {/* Submit Action & Queue Info */}
                         <div className="mt-6 border-foreground/10 pt-2">
                             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                                 <div className="min-w-0">
@@ -221,11 +233,14 @@ export default function ProductSubmitForm() {
                                     </p>
 
                                     <p className="mt-0.5 text-[11px] font-medium text-muted-foreground">
-                                        Moderators inspect demo URLs and repository activity before publishing.
+                                        Moderators inspect demo URLs before publishing.
                                     </p>
                                 </div>
 
-                                <Button type="submit" disabled={isPending}>
+                                <Button
+                                    type="submit"
+                                    disabled={isPending}
+                                    className="cursor-pointer">
                                     {isPending ? (
                                         <>
                                             <Loader2 className="mr-2 size-4 animate-spin" />

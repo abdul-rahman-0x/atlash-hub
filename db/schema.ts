@@ -39,6 +39,20 @@ export const products = pgTable(
         organizationidx: index("products_organizaiton_idx").on(
             table.organizationId,
         ),
+
+        // Keyset Cursor Index: Enables constant-time O(1) seeks for paginated moderation queues.
+        // Queries filter by status, sort by createAt DESC, and use id DESC as a deterministic tie-breaker.
+        statusCreateAtIdIdx: index("products_status_create_at_id_idx").on(
+            table.status,
+            table.createAt,
+            table.id,
+        ),
+
+        // Rate-Limit Index: Accelerates range queries verifying a user's rolling 24-hour submissions
+        userIdCreateAtIdx: index("products_user_id_create_at_idx").on(
+            table.userId,
+            table.createAt,
+        ),
     }),
 );
 

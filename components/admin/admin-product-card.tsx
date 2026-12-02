@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Calendar, ExternalLink, Trash2, User } from "lucide-react";
+import { Calendar, ExternalLink, Trash2, User, Loader2 } from "lucide-react";
 
 import { ProductType } from "@/types";
 import { deleteProductAction } from "@/lib/admin/admin-actions";
@@ -20,8 +20,8 @@ export default function AdminProductCard({
     const [isDeleting, setIsDeleting] = useState(false);
 
     async function handleDelete() {
-        const confirmed = confirm(
-            `Delete "${product.name}" permanently? This action cannot be undone.`,
+        const confirmed = window.confirm(
+            `Permanently delete "${product.name}"? This action cannot be undone.`,
         );
 
         if (!confirmed) return;
@@ -33,73 +33,75 @@ export default function AdminProductCard({
 
     const submittedDate = product.createAt
         ? new Intl.DateTimeFormat("en-US", {
-              month: "short",
-              day: "numeric",
-              year: "numeric",
-          }).format(new Date(product.createAt))
+            month: "short",
+            day: "numeric",
+            year: "numeric",
+        }).format(new Date(product.createAt))
         : "Unknown";
 
     return (
-        <article className="rounded-none border-2 border-foreground bg-white dark:bg-[#16151A] p-4 sm:p-5 shadow-foreground shadow-[3px_3px_0px_0px_#000] transition-all ">
-            {/* Top Row: Title, Status Badge, and Visit Link */}
+        <article className="rounded-none border-2 border-[#0F201D] bg-white p-5 shadow-[3px_3px_0px_0px_#0F201D] transition-all text-left">
+            {/* Header: Title, Status Badge, External Resource Links */}
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex flex-wrap items-center gap-2.5">
-                    <h3 className="font-mono text-lg font-bold tracking-tight text-foreground sm:text-xl">
+                    <h3 className="font-mono text-lg font-bold tracking-tight text-[#0F201D] sm:text-xl">
                         {product.name}
                     </h3>
 
                     <Badge
                         className={cn(
-                            "rounded-none border border-black px-2 py-0.5 text-[10px] font-black uppercase tracking-wider shadow-[1px_1px_0px_0px_#000]",
-                            product.status === "pending" &&
-                                "bg-[#FFE08A] text-black",
-                            product.status === "approved" &&
-                                "bg-[#B8F5A2] text-black",
-                            product.status === "rejected" &&
-                                "bg-[#FF9A9A] text-black",
+                            "rounded-none border border-[#0F201D] px-2 py-0.5 text-[10px] font-mono font-black uppercase tracking-wider shadow-[1px_1px_0px_0px_#0F201D]",
+                            product.status === "pending" && "bg-[#FFE08A] text-[#0F201D]",
+                            product.status === "approved" && "bg-[#D2ECDB] text-[#0F201D]",
+                            product.status === "rejected" && "bg-[#FAC9C2] text-[#0F201D]",
                         )}>
-                        {product.status}
+                        {product.status === "pending" ? "Needs Review" : product.status === "approved" ? "Live" : "Declined"}
                     </Badge>
                 </div>
 
-                {product.websiteUrl && (
-                    <Link
-                        href={product.websiteUrl}
-                        target="_blank"
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground transition hover:text-foreground hover:underline">
-                        <ExternalLink className="size-3.5" />
-                        <span>Visit site</span>
-                    </Link>
-                )}
+                {/* External Links: Website and GitHub Repo */}
+                <div className="flex items-center gap-2">
+                    {product.websiteUrl && (
+                        <Link
+                            href={product.websiteUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 rounded-none border border-[#0F201D] bg-white px-2 py-0.5 text-[11px] font-mono font-bold text-[#0F201D] shadow-[1px_1px_0px_0px_#0F201D] hover:bg-[#F7F7F2] transition">
+                            <ExternalLink className="size-3" />
+                            <span>Visit site ↗</span>
+                        </Link>
+                    )}
+                </div>
             </div>
 
-            {/* Product Tagline / Story Summary */}
-            <p className="mt-2 text-xs font-medium leading-relaxed text-muted-foreground sm:text-sm line-clamp-2">
+            {/* Tagline Summary */}
+            <p className="mt-2.5 text-xs font-medium leading-relaxed text-[#0F201D]/75 sm:text-sm line-clamp-2">
                 {product.tagline}
             </p>
 
-            {/* Metadata and Tags Row */}
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-y-2 border-t border-foreground/10 pt-3 text-xs text-muted-foreground">
+            {/* Metadata Strip */}
+            <div className="mt-3.5 flex flex-wrap items-center justify-between gap-y-2 border-t border-[#0F201D]/10 pt-3 text-xs text-[#0F201D]/60">
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                     <div className="flex items-center gap-1.5">
-                        <User className="size-3.5 text-foreground/50" />
-                        <span className="font-semibold text-foreground">
+                        <User className="size-3.5 text-[#0F201D]/40" />
+                        <span className="font-semibold text-[#0F201D]">
                             {product.submittedBy || "Anonymous"}
                         </span>
                     </div>
 
-                    <div className="flex items-center gap-1.5">
-                        <Calendar className="size-3.5 text-foreground/50" />
+                    <div className="flex items-center gap-1.5 font-mono text-[11px]">
+                        <Calendar className="size-3.5 text-[#0F201D]/40" />
                         <span>{submittedDate}</span>
                     </div>
                 </div>
 
+                {/* Categorical Tags */}
                 {product.tags && product.tags.length > 0 && (
                     <div className="flex flex-wrap gap-1.5">
                         {product.tags.map((tag) => (
                             <span
                                 key={tag}
-                                className="rounded-none border border-foreground/20 bg-background px-1.5 py-0.5 text-[10px] font-mono font-medium text-foreground">
+                                className="rounded-none border border-[#0F201D]/20 bg-[#FAF9F6] px-1.5 py-0.5 text-[10px] font-mono font-medium text-[#0F201D]">
                                 #{tag}
                             </span>
                         ))}
@@ -108,20 +110,24 @@ export default function AdminProductCard({
             </div>
 
             {/* Action Bar Footer */}
-            <div className="mt-4 flex flex-col gap-3 border-t-2 border-foreground/10 pt-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="mt-4 flex items-center justify-between border-t-2 border-[#0F201D]/10 pt-3">
                 <AdminActions
                     productId={product.id}
                     status={product.status ?? ""}
                 />
 
                 <Button
-                    variant="destructive"
+                    variant="outline"
                     size="sm"
                     onClick={handleDelete}
                     disabled={isDeleting}
-                    className="h-8 rounded-none border border-foreground bg-[#FF9A9A] text-black font-bold text-xs shadow-[2px_2px_0px_0px_#000] hover:bg-[#FF8080] hover:shadow-none hover:translate-x-0.5 hover:translate-y-0.5 transition-all">
-                    <Trash2 className="mr-1.5 size-3.5" />
-                    {isDeleting ? "Deleting..." : "Delete"}
+                    className="h-8 rounded-none border border-[#0F201D]/40 bg-white px-2.5 font-mono text-xs font-bold text-[#0F201D]/70 shadow-[1px_1px_0px_0px_#0F201D] hover:bg-[#FFF3F3] hover:text-[#C93B2B] hover:border-[#C93B2B] hover:shadow-none hover:translate-x-0.5 hover:translate-y-0.5 transition-all cursor-pointer">
+                    {isDeleting ? (
+                        <Loader2 className="mr-1.5 size-3.5 animate-spin" />
+                    ) : (
+                        <Trash2 className="mr-1.5 size-3.5" />
+                    )}
+                    <span>{isDeleting ? "Deleting..." : "Delete"}</span>
                 </Button>
             </div>
         </article>

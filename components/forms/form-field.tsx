@@ -10,7 +10,7 @@ interface FormFieldProps {
     id: string;
     placeholder?: string;
     required: boolean;
-    onChange: (
+    onChange?: (
         e:
             | React.ChangeEvent<HTMLInputElement>
             | React.ChangeEvent<HTMLTextAreaElement>,
@@ -31,11 +31,11 @@ export const FormField = ({
     helperText,
     textarea,
 }: FormFieldProps) => {
-    const hasError = error.length > 0;
+    const hasError = error && error.length > 0;
 
     return (
-        <div className="space-y-2.5 w-full group">
-            {/* 1. INDUSTRIAL LABEL: High tracking and black weight */}
+        <div className="space-y-2.5 w-full group text-left">
+            {/* Label */}
             <Label
                 htmlFor={id}
                 className="text-[10px] font-black uppercase tracking-[0.25em] text-foreground/50 ml-1 flex items-center gap-1.5 transition-colors group-focus-within:text-primary">
@@ -45,7 +45,7 @@ export const FormField = ({
                 )}
             </Label>
 
-            {/* 2. INPUT / TEXTAREA: Deep contrast with Sage focus */}
+            {/* Input or Textarea */}
             {textarea ? (
                 <Textarea
                     id={id}
@@ -53,9 +53,8 @@ export const FormField = ({
                     placeholder={placeholder}
                     required={required}
                     className={cn(
-                        "min-h-[140px] bg-background border-2 border-foreground/5 focus:border-primary/50 rounded-xl transition-all resize-none px-4 py-4 text-base font-medium placeholder:text-muted-foreground/30 shadow-inner",
-                        hasError &&
-                            "border-destructive/50 focus:border-destructive",
+                        "min-h-[140px] bg-background border-2 border-foreground/10 focus:border-[#0F201D] rounded-none transition-all resize-none px-4 py-4 text-base font-medium placeholder:text-muted-foreground/30 shadow-[2px_2px_0px_0px_#0F201D]/10 focus:shadow-[3px_3px_0px_0px_#0F201D]",
+                        hasError && "border-destructive focus:border-destructive",
                     )}
                     onChange={
                         onChange as (
@@ -71,9 +70,8 @@ export const FormField = ({
                     required={required}
                     aria-invalid={hasError}
                     className={cn(
-                        "h-13 bg-background border-2 border-foreground/5 focus:border-primary/50 rounded-xl transition-all px-4 text-base font-medium placeholder:text-muted-foreground/30 shadow-inner",
-                        hasError &&
-                            "border-destructive/50 focus:border-destructive",
+                        "h-12 bg-background border-2 border-foreground/10 focus:border-[#0F201D] rounded-none transition-all px-4 text-base font-medium placeholder:text-muted-foreground/30 shadow-[2px_2px_0px_0px_#0F201D]/10 focus:shadow-[3px_3px_0px_0px_#0F201D]",
+                        hasError && "border-destructive focus:border-destructive",
                     )}
                     onChange={
                         onChange as (
@@ -83,17 +81,17 @@ export const FormField = ({
                 />
             )}
 
-            {/* 3. SYSTEM FEEDBACK: Errors and Infrastructure Hints */}
+            {/* Feedback: Errors or Helper Hints */}
             {(helperText || hasError) && (
-                <div className="px-1 pt-1">
+                <div className="px-1 pt-0.5">
                     {hasError ? (
-                        <p className="text-[11px] font-black text-destructive uppercase tracking-widest flex items-center gap-1.5 animate-in slide-in-from-left-2">
+                        <p className="text-[11px] font-black text-destructive uppercase tracking-widest flex items-center gap-1.5 animate-in slide-in-from-left-2 font-mono">
                             <AlertCircle className="size-3" />
-                            System Error: {error.join(", ")}
+                            {error.join(", ")}
                         </p>
                     ) : helperText ? (
-                        <p className="text-[9px] font-bold text-muted-foreground/40 uppercase tracking-[0.15em] ml-1 flex items-center gap-2">
-                            <span className="h-1 w-1 rounded-full bg-primary/40" />
+                        <p className="text-[10px] font-medium text-muted-foreground/60 ml-1 flex items-center gap-1.5 font-mono">
+                            <span className="size-1 rounded-full bg-[#0F201D]/40" />
                             {helperText}
                         </p>
                     ) : null}
