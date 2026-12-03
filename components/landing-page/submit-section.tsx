@@ -1,78 +1,212 @@
 import Link from "next/link";
-import { getCurrentSession } from "@/lib/auth-session";
+import { Barlow_Semi_Condensed } from "next/font/google";
 import { Button } from "@/components/ui/button";
-import HeaderTag from "../common/header-tag";
 
-export default async function SubmitSection() {
-    const session = await getCurrentSession();
-    const href = session
-        ? "/submit"
-        : `/sign-in?callbackUrl=${encodeURIComponent("/submit")}`;
+const sectionHeadingFont = Barlow_Semi_Condensed({
+    subsets: ["latin"],
+    weight: ["700", "800"],
+    display: "swap",
+});
 
+function MinimalPlusIcon() {
     return (
-        <section className="relative w-full border-b-2 border-[#0F201D] bg-[#3d5f58] py-20 md:py-28 text-[#F7F7F2]">
-            <div className="wrapper max-w-6xl mx-auto w-full px-6 sm:px-8 grid grid-cols-1 md:grid-cols-12 gap-12 md:gap-16 lg:gap-24 items-start">
-                <div className="flex flex-col items-start space-y-6 md:col-span-7">
-                    <HeaderTag firstTitle="Join the index" />
+        <svg
+            aria-hidden="true"
+            viewBox="0 0 16 16"
+            fill="none"
+            className="mr-2 size-3.5 transition-transform duration-200 group-hover:rotate-90">
+            <path
+                d="M8 3V13M3 8H13"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="square"
+            />
+        </svg>
+    );
+}
 
-                    <h2 className="font-serif font-extrabold text-[clamp(2.2rem,4vw,3.5rem)] tracking-[-0.04em] leading-[1.05] text-balance text-[#F7F7F2]">
-                        Ready to showcase{" "}
-                        <span className="text-[#8BB2DE] whitespace-nowrap">
-                            what you built?
+function MinimalGridIcon() {
+    return (
+        <svg
+            aria-hidden="true"
+            viewBox="0 0 16 16"
+            fill="none"
+            className="mr-2 size-3.5">
+            {/* Tool Card Frame */}
+            <path
+                d="M10.5 2.5H2.5V13.5H13.5V8.5"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="square"
+            />
+            {/* Card Title & Tag Lines */}
+            <path
+                d="M4.75 6.25H7.5M4.75 9.75H9.5"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="square"
+            />
+            {/* Crisp Square Search Lens Top-Right */}
+            <g className="transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
+                <rect
+                    x="9.5"
+                    y="2.5"
+                    width="4"
+                    height="4"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                />
+                <path
+                    d="M13.25 6.25L14.5 7.5"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="square"
+                />
+            </g>
+        </svg>
+    );
+}
+
+function MinimalCheckIcon() {
+    return (
+        <svg
+            aria-hidden="true"
+            viewBox="0 0 16 16"
+            fill="none"
+            className="size-3.5 shrink-0 text-[#8BB2DE]">
+            <path
+                d="M3.5 8.5L6.5 11.5L12.5 4.5"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="square"
+            />
+        </svg>
+    );
+}
+
+const STEPS = [
+    {
+        step: "01",
+        label: "SUBMIT",
+        badgeStyle: "bg-[#FFE08A] text-[#0F201D]",
+        title: "Share your tool",
+        description:
+            "Submit your project name, live URL, and a clear value proposition in under two minutes.",
+    },
+    {
+        step: "02",
+        label: "REVIEW",
+        badgeStyle: "bg-[#D2ECDB] text-[#0F201D]",
+        title: "Human verification",
+        description:
+            "Engineers inspect your live demo and technical utility to keep the directory free of spam.",
+    },
+    {
+        step: "03",
+        label: "LAUNCH",
+        badgeStyle: "bg-[#FAC9C2] text-[#0F201D]",
+        title: "Go live on Explore",
+        description:
+            "Approved tools launch on the public feed to gain organic visibility and peer feedback.",
+    },
+] as const;
+
+export default function SubmitSection() {
+    return (
+        <section className="relative w-full border-b-2 border-[#0F201D] bg-[#3D5F58] bg-[radial-gradient(ellipse_at_top_left,#4A736A_0%,#3D5F58_70%)] py-20 md:py-28 text-[#F7F7F2]">
+            <div className="wrapper max-w-6xl mx-auto w-full px-6 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
+                {/* Left Column: Minimal Heading, Copy & CTA */}
+                <div className="flex flex-col items-start space-y-6 lg:col-span-6 text-left">
+                    {/* Mono Tag with Pulsing Live Beacon */}
+                    <div className="inline-flex items-center gap-2 rounded-none border-2 border-[#0F201D] bg-[#D2ECDB] px-3 py-1 text-[11px] font-mono font-bold uppercase tracking-wider text-[#0F201D] shadow-[2px_2px_0px_0px_#0F201D]">
+                        <span className="relative flex size-2">
+                            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#0F201D] opacity-40" />
+                            <span className="relative inline-flex size-2 rounded-full bg-[#0F201D]" />
+                        </span>
+                        <span>Maker Index</span>
+                    </div>
+
+                    {/* Clean Left-Aligned Headline */}
+                    <h2
+                        className={`${sectionHeadingFont.className} font-extrabold text-[clamp(2.5rem,4.6vw,3.85rem)] tracking-[-0.03em] leading-[0.98] text-balance text-[#F7F7F2]`}>
+                        Built something great?{" "}
+                        <span className="text-[#8BB2DE]">
+                            Ship it to builders.
                         </span>
                     </h2>
 
-                    <p className="text-base text-[#E2E8E2] leading-relaxed max-w-xl font-medium">
-                        Atlash is community-moderated. Submit your work in minutes to pass verification, collect honest developer feedback, and get your software in front of technical peers.
+                    {/* Minimal Copy */}
+                    <p className="text-base sm:text-lg text-[#E2E8E2] leading-relaxed max-w-md font-medium">
+                        Submit your developer tool, library, or micro-SaaS to get verified and discovered by technical peers.
                     </p>
 
-                    <div className="pt-2">
-                        <Button asChild size="lg" variant="default">
-                            <Link href={href}>Submit your project</Link>
+                    {/* Action Group */}
+                    <div className="pt-1 flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 w-full sm:w-auto">
+                        <Button
+                            asChild
+                            size="lg"
+                            className="group h-12 px-7 rounded-none border-2 border-[#0F201D] bg-[#E97B77] text-[#0F201D] font-mono text-xs sm:text-sm font-bold uppercase tracking-wider shadow-[4px_4px_0px_0px_#0F201D] hover:bg-[#ff8e8a] hover:shadow-[2px_2px_0px_0px_#0F201D] hover:translate-x-[2px] hover:translate-y-[2px] active:translate-x-[4px] active:translate-y-[4px] active:shadow-none transition-all cursor-pointer">
+                            <Link href="/submit">
+                                <MinimalPlusIcon />
+                                <span>List Your Product</span>
+                            </Link>
                         </Button>
+
+                        <Button
+                            asChild
+                            variant="outline"
+                            size="lg"
+                            className="group h-12 px-6 rounded-none border-2 border-[#0F201D] bg-[#F7F7F2] text-[#0F201D] font-mono text-xs sm:text-sm font-bold uppercase tracking-wider shadow-[4px_4px_0px_0px_#0F201D] hover:bg-white hover:shadow-[2px_2px_0px_0px_#0F201D] hover:translate-x-[2px] hover:translate-y-[2px] active:translate-x-[4px] active:translate-y-[4px] active:shadow-none transition-all cursor-pointer">
+                            <Link href="/explore">
+                                <MinimalGridIcon />
+                                <span>Browse Tools</span>
+                            </Link>
+                        </Button>
+                    </div>
+
+                    {/* Minimal Trust Line */}
+                    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2 text-xs font-mono text-[#D6DCD6]">
+                        <span className="flex items-center gap-1.5">
+                            <MinimalCheckIcon />
+                            Free forever
+                        </span>
+                        <span className="flex items-center gap-1.5">
+                            <MinimalCheckIcon />
+                            24h review
+                        </span>
+                        <span className="flex items-center gap-1.5">
+                            <MinimalCheckIcon />
+                            Dev-focused
+                        </span>
                     </div>
                 </div>
 
-                <ol className="relative space-y-10 pl-8 before:absolute before:left-1 before:top-2 before:bottom-2 before:w-[2px] before:bg-white/20 md:col-span-5">
-                    <li className="relative">
-                        <span className="absolute -left-[33px] top-1.5 size-3.5 bg-[#8BB2DE] border-2 border-[#10201D]" />
-                        <span className="font-mono text-xs font-bold text-[#8BB2DE] tracking-wider">
-                            01
-                        </span>
-                        <h3 className="text-xl font-bold font-serif mt-1 text-[#F7F7F2]">
-                            Submit the basics
-                        </h3>
-                        <p className="text-sm text-[#D6DCD6] mt-2 leading-relaxed font-normal">
-                            Share your live application URL, public repository link, and technical specifications through our standard form.
-                        </p>
-                    </li>
+                {/* Right Column: Balanced 3-Step Lifecycle Cards (Number darkens on hover) */}
+                <div className="space-y-4 lg:col-span-6 w-full text-left">
+                    {STEPS.map(({ step, label, badgeStyle, title, description }) => (
+                        <div
+                            key={step}
+                            className="group rounded-none border-2 border-[#0F201D] bg-[#F7F7F2] p-5 sm:p-6 shadow-[4px_4px_0px_0px_#0F201D] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[5px_5px_0px_0px_#0F201D]">
+                            <div className="flex items-center justify-between gap-2 border-b border-[#0F201D]/10 pb-2.5">
+                                <span className="font-mono text-xs font-black tracking-wider text-[#0F201D]/45 transition-colors duration-200 group-hover:text-[#0F201D]">
+                                    STEP {step}
+                                </span>
 
-                    <li className="relative">
-                        <span className="absolute -left-[33px] top-1.5 size-3.5 bg-[#8BB2DE] border-2 border-[#10201D]" />
-                        <span className="font-mono text-xs font-bold text-[#8BB2DE] tracking-wider">
-                            02
-                        </span>
-                        <h3 className="text-xl font-bold font-serif mt-1 text-[#F7F7F2]">
-                            Pass verification
-                        </h3>
-                        <p className="text-sm text-[#D6DCD6] mt-2 leading-relaxed font-normal">
-                            Moderators review your entry to confirm project health, test the demo target, and safeguard against promotional spam.
-                        </p>
-                    </li>
+                                <span
+                                    className={`rounded-none border border-[#0F201D] px-2 py-0.5 text-[9px] font-mono font-black uppercase tracking-wider shadow-[1px_1px_0px_0px_#0F201D] ${badgeStyle}`}>
+                                    {label}
+                                </span>
+                            </div>
 
-                    <li className="relative">
-                        <span className="absolute -left-[33px] top-1.5 size-3.5 bg-[#8BB2DE] border-2 border-[#10201D]" />
-                        <span className="font-mono text-xs font-bold text-[#8BB2DE] tracking-wider">
-                            03
-                        </span>
-                        <h3 className="text-xl font-bold font-serif mt-1 text-[#F7F7F2]">
-                            Go live to builders
-                        </h3>
-                        <p className="text-sm text-[#D6DCD6] mt-2 leading-relaxed font-normal">
-                            Approved tools go directly onto the public discovery feed and are indexed for developers searching for new software.
-                        </p>
-                    </li>
-                </ol>
+                            <h3 className="mt-3 text-base sm:text-lg font-bold font-mono text-[#0F201D]">
+                                {title}
+                            </h3>
+                            <p className="mt-1.5 text-xs sm:text-sm text-[#0F201D]/75 leading-relaxed font-medium">
+                                {description}
+                            </p>
+                        </div>
+                    ))}
+                </div>
             </div>
         </section>
     );

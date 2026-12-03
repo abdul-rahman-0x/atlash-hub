@@ -7,7 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { getProductBySlug } from "@/lib/products/product-select";
 import BackHome from "@/components/common/back-home";
-import { ArrowUpRight, ShieldCheck } from "lucide-react";
+import VerifiedBadge from "@/components/common/verified-badge";
+import { ArrowUpRight } from "lucide-react";
 
 export async function generateMetadata({
     params,
@@ -131,10 +132,8 @@ export default async function ProductDetailPage({
                                     className={`${status.color} inline-flex items-center rounded-[6px] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.08em] font-mono`}>
                                     {status.label}
                                 </span>
-                                <span className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#0F201D]/15 bg-white/70 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.08em] text-[#0F201D]/75 font-mono">
-                                    <ShieldCheck className="size-3.5 text-emerald-600 stroke-[2.5]" />
-                                    Verified Tool
-                                </span>
+                                {/* Verified Badge */}
+                                <VerifiedBadge />
                             </div>
 
                             <h1 className="text-3xl sm:text-5xl font-black tracking-tight leading-none text-[#0F201D]">
