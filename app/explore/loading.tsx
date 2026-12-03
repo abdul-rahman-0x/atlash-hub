@@ -1,88 +1,66 @@
+import BackHome from "@/components/common/back-home";
+import SectionHeader from "@/components/common/section-header";
+import ProductSkeleton from "@/components/products/product-skeleton";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+    SearchLensIcon,
+    TrendingVelocityIcon,
+    RecentsDialIcon,
+} from "@/components/products/explorer-icons";
 
 export default function ExploreLoading() {
     return (
-        <main className="pt-20 pb-20 bg-background">
-            <div className="wrapper space-y-12">
-                {/* Back navigation skeleton */}
+        <main className="pt-20 pb-20">
+            <div className="wrapper">
                 <div className="mb-8">
-                    <Skeleton className="h-6 w-24 rounded-xl bg-foreground/10" />
+                    <BackHome />
                 </div>
 
-                {/* Explore Header Skeleton */}
-                <section className="mb-10">
-                    <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-8">
-                        <div className="max-w-2xl w-full space-y-4">
-                            {/* Title skeleton */}
-                            <Skeleton className="h-10 md:h-12 w-3/4 max-w-md rounded-lg bg-foreground/30" />
+                <SectionHeader
+                    title={
+                        <>
+                            Find what{" "}
+                            <span className="text-[#F5B726]">builders use.</span>
+                        </>
+                    }
+                    description="Browse curated developer tools, micro-SaaS, and open-source software vetted by the community."
+                    hideButton={true}
+                />
 
-                            {/* Description skeleton */}
-                            <div className="space-y-2">
-                                <Skeleton className="h-4 w-full max-w-xl rounded-md bg-foreground/10" />
-                                <Skeleton className="h-4 w-2/3 max-w-md rounded-md bg-foreground/10" />
-                            </div>
+                {/* Static Search & Filter Control Panel Shell */}
+                <div className="space-y-6 mb-8">
+                    {/* Search Bar Shell */}
+                    <div className="flex h-10 w-full items-stretch border-2 border-[#0F201D] bg-background shadow-[3px_3px_0px_0px_#0F201D]">
+                        <div className="flex w-10 shrink-0 select-none items-center justify-center border-r-2 border-[#0F201D] bg-[#0F201D]/[0.05]">
+                            <SearchLensIcon className="text-[#0F201D]/40" />
                         </div>
-                    </div>
-                </section>
-
-                {/* 2. Control Panel Skeleton (Search & Filter - Matched to ProductExplorer) */}
-                <div className="space-y-6">
-                    {/* Search Bar Skeleton */}
-                    <div className="flex h-10 w-full items-stretch border-2 border-foreground/10 bg-background shadow-[3px_3px_0px_0px_rgba(0,0,0,0.04)]">
-                        {/* Search Glyph Container */}
-                        <div className="flex w-10 shrink-0 select-none items-center justify-center border-r-2 border-foreground/10 bg-foreground/[0.04]">
-                            <span className="text-sm font-bold text-foreground/20 leading-none">
-                                ⌕
-                            </span>
-                        </div>
-                        {/* Input Placeholder */}
-                        <div className="flex-1 flex items-center px-3">
-                            <Skeleton className="h-3 w-48 bg-foreground/10" />
+                        <div className="flex-1 flex items-center px-3.5 text-xs font-mono text-muted-foreground/40">
+                            Search by name, tagline, or tags...
                         </div>
                     </div>
 
-                    {/* Result count + sorting skeleton */}
+                    {/* Result Count Shimmer & Static Sort Tabs Shell */}
                     <div className="flex flex-col justify-between gap-4 px-1 sm:flex-row sm:items-center">
-                        {/* Result count text */}
                         <div className="flex shrink-0 items-center">
-                            <Skeleton className="h-3 w-32 bg-foreground/10" />
+                            <Skeleton className="h-4 w-28 bg-[#0F201D]/10 rounded-none" />
                         </div>
 
-                        {/* Sorting Buttons Skeleton */}
-                        <div className="flex h-10 shrink-0 items-stretch border-2 border-foreground/10 bg-background shadow-[3px_3px_0px_0px_rgba(0,0,0,0.04)] sm:self-auto">
-                            <div className="h-full border-r-2 border-foreground/10 px-4 flex items-center justify-center">
-                                <Skeleton className="h-3 w-12 bg-foreground/10" />
+                        {/* Static Sorting Tabs Shell (Matches default Trending active state) */}
+                        <div className="flex h-10 shrink-0 items-stretch border-2 border-[#0F201D] bg-background shadow-[3px_3px_0px_0px_#0F201D] sm:self-auto font-mono text-xs font-bold uppercase tracking-wider">
+                            <div className="h-full border-r-2 border-[#0F201D] px-4 flex items-center gap-2 bg-[#0F201D] text-[#F7F7F2]">
+                                <TrendingVelocityIcon active={true} />
+                                <span>Trending</span>
                             </div>
-                            <div className="h-full px-4 flex items-center justify-center">
-                                <Skeleton className="h-3 w-12 bg-foreground/10" />
+                            <div className="h-full px-4 flex items-center gap-2 text-[#0F201D]/70">
+                                <RecentsDialIcon active={false} />
+                                <span>Recents</span>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                {/* 3. Product Grid Skeleton (With Neo-Brutalist Border and Shadow) */}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 pt-4">
-                    {[...Array(6)].map((_, i) => (
-                        <div
-                            key={i}
-                            className="h-64 w-full rounded-[2rem] border-2 border-foreground/10 bg-background p-8 flex flex-col justify-between shadow-[4px_4px_0px_0px_rgba(0,0,0,0.04)] animate-pulse">
-                            <div className="flex justify-between items-start gap-4">
-                                <div className="space-y-4 flex-1">
-                                    <Skeleton className="h-7 w-3/4 bg-foreground/20 rounded-lg" />
-                                    <div className="space-y-2">
-                                        <Skeleton className="h-3 w-full bg-foreground/10 rounded-md" />
-                                        <Skeleton className="h-3 w-2/3 bg-foreground/10 rounded-md" />
-                                    </div>
-                                </div>
-                                <Skeleton className="h-16 w-14 rounded-xl bg-foreground/5" />
-                            </div>
-                            <div className="flex gap-2">
-                                <Skeleton className="h-6 w-16 rounded-full bg-foreground/5" />
-                                <Skeleton className="h-6 w-16 rounded-full bg-foreground/5" />
-                            </div>
-                        </div>
-                    ))}
-                </div>
+                {/* Granular Product Grid Skeleton */}
+                <ProductSkeleton showHeader={false} count={6} />
             </div>
         </main>
     );

@@ -5,51 +5,40 @@ import { Suspense } from "react";
 import logoIcon from "@/app/icon.svg";
 import { Button } from "../ui/button";
 import UserMenu from "./user-menu";
+import HeaderNav from "./header-nav";
 import { getCurrentSession } from "@/lib/auth-session";
 import { isAdmin } from "@/lib/admin/admin-config";
 
 export default function Header() {
     return (
-        <header className="fixed top-0 left-0 right-0 z-50 flex h-20 w-full items-center border-b-2 border-[#10201D] bg-[#3d5f58] text-[#F7F7F2]">
+        <header className="sticky top-0 left-0 right-0 z-50 flex h-20 w-full items-center border-b-2 border-[#10201D] bg-[#3d5f58] text-[#F7F7F2]">
             <nav
                 aria-label="Main navigation"
-                className="mx-auto flex w-full max-w-5xl items-center justify-between px-4 sm:px-6 md:px-8">
+                className="relative mx-auto flex h-full w-full max-w-5xl items-center justify-between px-4 sm:px-6 md:px-8">
+
+                {/* Brand Logo & Name */}
                 <Link
                     href="/"
                     aria-label="Atlash home"
-                    className="group z-10 flex shrink-0 items-center gap-2 transition-transform duration-150 active:scale-95">
+                    className="group flex shrink-0 items-center gap-2.5 outline-none transition-transform duration-150 active:scale-95">
                     <Image
                         src={logoIcon}
-                        alt="ATLASH Logo"
-                        width={28}
-                        height={28}
-                        className="size-7 invert"
+                        alt="Atlash Logo"
+                        width={24}
+                        height={24}
+                        className="h-6 w-auto invert transition-transform duration-200 group-hover:-rotate-6 sm:h-[22px]"
                         priority
                     />
-                    <span className="text-2xl font-black uppercase leading-none tracking-[-0.04em] text-[#F7F7F2]">
+                    <span className="hidden text-xl font-black uppercase leading-none tracking-[-0.03em] text-[#F7F7F2] transition-colors duration-150 group-hover:text-white sm:inline">
                         Atlash
                     </span>
                 </Link>
 
-                <div className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-7 md:flex">
-                    <Link
-                        href="/explore"
-                        className="text-[14.5px] font-semibold text-[#F7F7F2] transition-colors duration-150 hover:underline">
-                        Explore
-                    </Link>
-                    <Link
-                        href="/submit"
-                        className="text-[14.5px] font-semibold text-[#F7F7F2] transition-colors duration-150 hover:underline">
-                        Submit
-                    </Link>
-                    <Link
-                        href="/support"
-                        className="text-[14.5px] font-semibold text-[#F7F7F2] transition-colors duration-150 hover:underline">
-                        Support
-                    </Link>
-                </div>
+                {/* Navigation (Desktop center links + Mobile trigger/drawer) */}
+                <HeaderNav />
 
-                <div className="z-10 shrink-0">
+                {/* Right Controls: Authenticated Area / Sign In */}
+                <div className="z-10 shrink-0 flex items-center">
                     <Suspense fallback={<AuthAreaSkeleton />}>
                         <AuthArea />
                     </Suspense>
@@ -74,19 +63,17 @@ async function AuthArea() {
 
     return (
         <div className="flex items-center gap-2.5">
-            <Link href="/sign-in">
-                <Button variant="default" size="default">
-                    Sign in
-                </Button>
-            </Link>
+            <Button
+                asChild
+                variant="default"
+                size="default"
+                className="cursor-pointer">
+                <Link href="/sign-in">Sign in</Link>
+            </Button>
         </div>
     );
 }
 
 function AuthAreaSkeleton() {
-    return (
-        <div className="flex items-center gap-2.5">
-            <div className="h-11 w-24 animate-pulse bg-white/10" />
-        </div>
-    );
+    return <div className="h-9 w-24" aria-hidden="true" />;
 }

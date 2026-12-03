@@ -5,6 +5,7 @@ import { Users, ArrowUpRight } from "lucide-react";
 import { InferSelectModel } from "drizzle-orm";
 import { products } from "@/db/schema";
 import VotingButtons from "./voting-buttons";
+import VerifiedBadge from "@/components/common/verified-badge";
 
 type Product = InferSelectModel<typeof products>;
 
@@ -43,9 +44,13 @@ export default function ProductCard({
         <Link href={`/products/${product.slug}`} className="group block h-full">
             <Card className="relative h-full bg-white border-2 border-[#0F201D] rounded-3xl transition-all duration-300 shadow-[6px_6px_0px_0px_#0F201D] group-hover:shadow-[2px_2px_0px_0px_#0F201D] group-hover:translate-x-1 group-hover:translate-y-1 flex flex-col overflow-hidden">
                 <div className="flex items-start justify-between px-6 pt-4">
-                    <div
-                        className={`${status.color} flex items-center justify-center rounded-[6px] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.08em] font-mono`}>
-                        {status.label}
+                    <div className="flex items-center gap-2">
+                        <div
+                            className={`${status.color} flex items-center justify-center rounded-[6px] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.08em] font-mono`}>
+                            {status.label}
+                        </div>
+                        {/* Compact Handcrafted Verification Seal */}
+                        <VerifiedBadge variant="compact" />
                     </div>
 
                     <VotingButtons

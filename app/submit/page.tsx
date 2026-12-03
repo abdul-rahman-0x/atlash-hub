@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import SubmitContent from "./submit-content";
 import { Suspense } from "react";
-import SubmitLoading from "./loading";
+import { Loader2 } from "lucide-react";
+import SubmitContent from "./submit-content";
 
 export const metadata: Metadata = {
   title: "Launch Your Project",
@@ -43,11 +43,23 @@ export const metadata: Metadata = {
   },
 };
 
+// Minimal inline fallback while auth.api.getSession verifies request headers.
+function SubmitFallback() {
+  return (
+    <div className="min-h-[calc(100vh-8rem)] w-full flex items-center justify-center">
+      <div className="inline-flex items-center gap-2.5 font-mono text-xs font-medium uppercase tracking-wider text-[#0F201D]/60">
+        <Loader2 className="size-4 animate-spin text-[#0F201D]" />
+        <span>Loading...</span>
+      </div>
+    </div>
+  );
+}
+
 export default function SubmitPage() {
   return (
     <section className="py-10 lg:py-16 bg-background">
       <div className="wrapper">
-        <Suspense fallback={<SubmitLoading />}>
+        <Suspense fallback={<SubmitFallback />}>
           <SubmitContent />
         </Suspense>
       </div>
