@@ -1,11 +1,11 @@
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
-import { hasUserVoted } from "@/lib/products/product-select";
+import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import { hasUserVoted, getProductBySlug } from "@/lib/products/product-select";
 import VotingButtons from "@/components/products/voting-buttons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { getProductBySlug } from "@/lib/products/product-select";
 import BackHome from "@/components/common/back-home";
 import VerifiedBadge from "@/components/common/verified-badge";
 import { ArrowUpRight } from "lucide-react";
@@ -18,9 +18,10 @@ export async function generateMetadata({
     const { slug } = await params;
     const product = await getProductBySlug(slug);
 
-    if (!product) {
+    if (!product || product.status !== "approved") {
         return {
-            title: "Project Not Found | Atlash Hub",
+            title: "Product Not Found | Atlash Hub",
+            description: "The requested tool does not exist or is not available.",
         };
     }
 
@@ -59,17 +60,9 @@ export default async function ProductDetailPage({
     const { slug } = await params;
     const product = await getProductBySlug(slug);
 
-    if (!product) {
-        return (
-            <main className="pt-20 pb-20 text-left">
-                <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <p className="text-lg font-medium mb-4">
-                        Product not found.
-                    </p>
-                    <BackHome href="/explore" label="Back to explore" />
-                </div>
-            </main>
-        );
+    // Rule 1: Trigger notFound() if missing or not approved (returns true HTTP 404)
+    if (!product || product.status !== "approved") {
+        notFound();
     }
 
     const session = await auth.api.getSession({
@@ -132,7 +125,6 @@ export default async function ProductDetailPage({
                                     className={`${status.color} inline-flex items-center rounded-[6px] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.08em] font-mono`}>
                                     {status.label}
                                 </span>
-                                {/* Verified Badge */}
                                 <VerifiedBadge />
                             </div>
 

@@ -3,12 +3,15 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Calendar, ExternalLink, Trash2, User, Loader2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 
 import { ProductType } from "@/types";
 import { deleteProductAction } from "@/lib/admin/admin-actions";
 import { cn } from "@/lib/utils";
 
 import AdminActions from "./admin-actions";
+import ModerationReasonDialog from "./moderation-reason-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
@@ -17,18 +20,27 @@ export default function AdminProductCard({
 }: {
     product: ProductType;
 }) {
+    const router = useRouter();
     const [isDeleting, setIsDeleting] = useState(false);
+    const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
 
-    async function handleDelete() {
-        const confirmed = window.confirm(
-            `Permanently delete "${product.name}"? This action cannot be undone.`,
-        );
-
-        if (!confirmed) return;
-
+    async function handleConfirmDelete(reason: string) {
         setIsDeleting(true);
-        await deleteProductAction(product.id);
-        setIsDeleting(false);
+        try {
+            const res = await deleteProductAction(product.id, reason);
+            if (res.success) {
+                toast.success(res.message);
+                setIsDeleteDialogOpen(false);
+            } else {
+                toast.error(res.message);
+            }
+            router.refresh();
+        } catch (err) {
+            console.error(err);
+            toast.error("Failed to delete product.");
+        } finally {
+            setIsDeleting(false);
+        }
     }
 
     const submittedDate = product.createAt
@@ -41,7 +53,7 @@ export default function AdminProductCard({
 
     return (
         <article className="rounded-none border-2 border-[#0F201D] bg-white p-5 shadow-[3px_3px_0px_0px_#0F201D] transition-all text-left">
-            {/* Header: Title, Status Badge, External Resource Links */}
+            {/* Header: Title, Status Badge, External Links */}
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex flex-wrap items-center gap-2.5">
                     <h3 className="font-mono text-lg font-bold tracking-tight text-[#0F201D] sm:text-xl">
@@ -59,7 +71,6 @@ export default function AdminProductCard({
                     </Badge>
                 </div>
 
-                {/* External Links: Website and GitHub Repo */}
                 <div className="flex items-center gap-2">
                     {product.websiteUrl && (
                         <Link
@@ -79,6 +90,16 @@ export default function AdminProductCard({
                 {product.tagline}
             </p>
 
+            {/* Editorial Moderation Reason Note (On Declined / History items) */}
+            {product.status === "rejected" && product.moderationReason && (
+                <div className="mt-3 border-l-2 border-[#C93B2B] bg-[#FFF5F5] p-2.5 text-xs text-[#0F201D]">
+                    <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#C93B2B] block mb-0.5">
+                        Decline Feedback:
+                    </span>
+                    <p className="font-medium text-[#4A5553]">{product.moderationReason}</p>
+                </div>
+            )}
+
             {/* Metadata Strip */}
             <div className="mt-3.5 flex flex-wrap items-center justify-between gap-y-2 border-t border-[#0F201D]/10 pt-3 text-xs text-[#0F201D]/60">
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
@@ -95,7 +116,6 @@ export default function AdminProductCard({
                     </div>
                 </div>
 
-                {/* Categorical Tags */}
                 {product.tags && product.tags.length > 0 && (
                     <div className="flex flex-wrap gap-1.5">
                         {product.tags.map((tag) => (
@@ -114,12 +134,13 @@ export default function AdminProductCard({
                 <AdminActions
                     productId={product.id}
                     status={product.status ?? ""}
+                    productName={product.name}
                 />
 
                 <Button
                     variant="outline"
                     size="sm"
-                    onClick={handleDelete}
+                    onClick={() => setIsDeleteDialogOpen(true)}
                     disabled={isDeleting}
                     className="h-8 rounded-none border border-[#0F201D]/40 bg-white px-2.5 font-mono text-xs font-bold text-[#0F201D]/70 shadow-[1px_1px_0px_0px_#0F201D] hover:bg-[#FFF3F3] hover:text-[#C93B2B] hover:border-[#C93B2B] hover:shadow-none hover:translate-x-0.5 hover:translate-y-0.5 transition-all cursor-pointer">
                     {isDeleting ? (
@@ -130,6 +151,15 @@ export default function AdminProductCard({
                     <span>{isDeleting ? "Deleting..." : "Delete"}</span>
                 </Button>
             </div>
+
+            <ModerationReasonDialog
+                isOpen={isDeleteDialogOpen}
+                onOpenChange={setIsDeleteDialogOpen}
+                mode="delete"
+                productName={product.name}
+                isSubmitting={isDeleting}
+                onConfirm={handleConfirmDelete}
+            />
         </article>
     );
 }

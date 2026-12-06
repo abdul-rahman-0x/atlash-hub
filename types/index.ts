@@ -48,3 +48,14 @@ export interface PaginatedResponse<T> {
     nextCursor: string | null;
     hasMore: boolean;
 }
+
+/**
+ * Moderation Action Contracts
+ */
+export type ModerationAction = "approve" | "decline" | "delete";
+
+export interface ModerationPreset {
+    id: string;
+    label: string;
+    reason: string;
+}
