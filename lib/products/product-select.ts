@@ -14,6 +14,7 @@ import {
     sql,
 } from "drizzle-orm";
 import { connection } from "next/server";
+import { cache } from "react";
 
 export const EXPLORE_PAGE_SIZE = 6;
 
@@ -52,7 +53,7 @@ export async function getFeaturedProducts(userId?: string | null) {
         .from(products)
         .leftJoin(productVotes, getProductVoteJoin(userId))
         .where(eq(products.status, "approved"))
-        .orderBy(desc(products.voteCount))
+        .orderBy(desc(products.voteCount), desc(products.id))
         .limit(6);
 
     return productsData;
@@ -62,7 +63,6 @@ export async function getRecentProducts(userId?: string | null) {
     await connection();
 
     const oneWeekAgo = new Date();
-
     oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
 
     const recentProducts = await db
@@ -75,13 +75,16 @@ export async function getRecentProducts(userId?: string | null) {
                 gte(products.createAt, oneWeekAgo),
             ),
         )
-        .orderBy(desc(products.createAt))
+        .orderBy(desc(products.createAt), desc(products.id))
         .limit(3);
 
     return recentProducts;
 }
 
-export async function getProductBySlug(slug: string) {
+/**
+ * Deduplicated per-request via React cache()
+ */
+export const getProductBySlug = cache(async (slug: string) => {
     const product = await db
         .select()
         .from(products)
@@ -89,18 +92,18 @@ export async function getProductBySlug(slug: string) {
         .limit(1);
 
     return product[0] ?? null;
-}
+});
 
 export async function getAllApprovedProducts() {
     return await db
         .select()
         .from(products)
         .where(eq(products.status, "approved"))
-        .orderBy(desc(products.voteCount));
+        .orderBy(desc(products.voteCount), desc(products.id));
 }
 
 export async function getAllProducts() {
-    return await db.select().from(products).orderBy(desc(products.voteCount));
+    return await db.select().from(products).orderBy(desc(products.voteCount), desc(products.id));
 }
 
 export async function hasUserVoted(productId: number, userId: string) {
@@ -197,7 +200,6 @@ export async function getApprovedProductsPage({
     userId?: string | null;
 }) {
     const query = search.trim();
-
     const decodedCursor = cursor ? decodeCursor(cursor) : null;
 
     const searchCondition = query
