@@ -59,3 +59,48 @@ export interface ModerationPreset {
     label: string;
     reason: string;
 }
+
+/**
+ * Creator Dashboard Contracts
+ */
+export type DashboardTab = "all" | "approved" | "pending" | "rejected" | "upvoted";
+
+export interface CreatorDashboardStats {
+    total: number;
+    approved: number;
+    pending: number;
+    rejected: number;
+    upvoted: number;
+    totalVotesReceived: number;
+}
+
+export interface CreatorEditProductInput {
+    name: string;
+    websiteUrl: string;
+    tagline: string;
+    description: string;
+    tags: string;
+}
+
+export interface CreatorActionResult {
+    success: boolean;
+    message: string;
+    requiresReview?: boolean;
+    errors?: Record<string, string[]>;
+}
+
+export type UpvotedProductType = ProductType & {
+    votedAt?: Date | null;
+    hasVoted?: boolean;
+};
+
+/**
+ * Validation constraints shared across /submit and /dashboard edit dialogs
+ */
+export const PRODUCT_LIMITS = {
+    name: 50,
+    websiteUrl: 200,
+    tagline: 80,
+    tags: 100,
+    description: 400,
+} as const;
