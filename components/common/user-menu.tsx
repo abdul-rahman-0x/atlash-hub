@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ChevronDown, LayoutDashboard, LogOut, Loader2 } from "lucide-react";
+import { ChevronDown, LayoutDashboard, LogOut, Loader2, Layers } from "lucide-react";
 
 import { authClient } from "@/lib/auth-client";
 import {
@@ -44,7 +44,6 @@ export default function UserMenu({ name, image, isAdmin }: UserMenuProps) {
 
     return (
         <DropdownMenu>
-            {/* Clean Native Circular Trigger */}
             <DropdownMenuTrigger asChild>
                 <button
                     type="button"
@@ -78,24 +77,30 @@ export default function UserMenu({ name, image, isAdmin }: UserMenuProps) {
                 </button>
             </DropdownMenuTrigger>
 
-            {/* Dropdown Menu */}
             <DropdownMenuContent
                 align="end"
                 sideOffset={8}
-                className="w-48 rounded-none border border-[#0F201D]/15 bg-[#F7F7F2] p-1.5 text-[#0F201D] shadow-lg text-left">
-                {/* User Info Header (Shown on mobile always; on desktop only for Administrator badge) */}
-                <div
-                    className={`px-2 py-1.5 border-b border-[#0F201D]/10 ${isAdmin ? "block" : "sm:hidden"
-                        }`}>
-                    <p className="font-mono text-xs font-bold truncate text-[#0F201D] sm:hidden">
+                className="w-52 rounded-none border border-[#0F201D]/15 bg-[#F7F7F2] p-1.5 text-[#0F201D] shadow-lg text-left">
+                <div className="px-2 py-1.5 border-b border-[#0F201D]/10">
+                    <p className="font-mono text-xs font-bold truncate text-[#0F201D]">
                         {name}
                     </p>
                     {isAdmin && (
-                        <span className="inline-block font-mono text-[9px] font-bold uppercase tracking-wider text-[#0F201D]/60">
+                        <span className="inline-block mt-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-[#0F201D]/60">
                             Administrator
                         </span>
                     )}
                 </div>
+
+                {/* Creator Dashboard Link */}
+                <DropdownMenuItem
+                    asChild
+                    className="cursor-pointer rounded-none px-2 py-1.5 font-mono text-xs font-semibold text-[#0F201D] hover:bg-[#0F201D]/8 focus:bg-[#0F201D]/8 my-0.5 transition-colors">
+                    <Link href="/dashboard" className="flex items-center gap-2 w-full">
+                        <Layers className="size-3.5 text-[#0F201D]/70" strokeWidth={2} />
+                        <span>Creator Dashboard</span>
+                    </Link>
+                </DropdownMenuItem>
 
                 {/* Admin Panel Link */}
                 {isAdmin && (
@@ -113,7 +118,8 @@ export default function UserMenu({ name, image, isAdmin }: UserMenuProps) {
                     </>
                 )}
 
-                {/* Sign Out Action */}
+                {!isAdmin && <DropdownMenuSeparator className="my-1 bg-[#0F201D]/10" />}
+
                 <DropdownMenuItem
                     onSelect={(e) => handleLogout(e)}
                     disabled={isSigningOut}
@@ -121,7 +127,7 @@ export default function UserMenu({ name, image, isAdmin }: UserMenuProps) {
                     {isSigningOut ? (
                         <Loader2 className="size-3.5 animate-spin" />
                     ) : (
-                        <LogOut className="size-3.5 stroke-2" />
+                        <LogOut className="size-3.5 stroke-[2]" />
                     )}
                     <span>{isSigningOut ? "Signing out..." : "Sign Out"}</span>
                 </DropdownMenuItem>
