@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import { toast } from "sonner";
-import { Loader2, X } from "lucide-react";
+import { Loader2, RefreshCw, X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import ProductCard from "@/components/products/product-card";
@@ -21,54 +22,89 @@ type ExploreProduct = Extract<
     { success: true }
 >["products"][number];
 
+type SortOption = "trending" | "latest";
+
 type ProductExplorerProps = {
     products?: ExploreProduct[];
     hasMore?: boolean;
     nextCursor?: string | null;
+    initialSearch?: string;
+    initialSortBy?: SortOption;
 };
-
-type SortOption = "trending" | "latest";
 
 export default function ProductExplorer({
     products: initialProducts = [],
     hasMore: initialHasMore = false,
     nextCursor: initialNextCursor = null,
+    initialSearch = "",
+    initialSortBy = "trending",
 }: ProductExplorerProps) {
+    const pathname = usePathname();
+
     const [products, setProducts] = useState<ExploreProduct[]>(initialProducts);
     const [hasMore, setHasMore] = useState(initialHasMore);
     const [nextCursor, setNextCursor] = useState<string | null>(initialNextCursor);
-    const [search, setSearch] = useState("");
-    const [sortBy, setSortBy] = useState<SortOption>("trending");
+    const [search, setSearch] = useState(initialSearch);
+    const [sortBy, setSortBy] = useState<SortOption>(initialSortBy);
     const [isLoading, setIsLoading] = useState(false);
+    const [fetchError, setFetchError] = useState<string | null>(null);
 
     const requestId = useRef(0);
     const firstRender = useRef(true);
+
+    const syncUrlParams = useCallback(
+        (nextSearch: string, nextSort: SortOption) => {
+            if (typeof window === "undefined") return;
+            const params = new URLSearchParams();
+            const trimmed = nextSearch.trim();
+            if (trimmed) params.set("q", trimmed);
+            if (nextSort !== "trending") params.set("sort", nextSort);
+            const qs = params.toString();
+            const nextUrl = qs ? `${pathname}?${qs}` : pathname;
+            window.history.replaceState(null, "", nextUrl);
+        },
+        [pathname],
+    );
 
     const fetchProducts = useCallback(
         async (nextSearch: string, nextSort: SortOption) => {
             const currentRequestId = ++requestId.current;
             setIsLoading(true);
+            setFetchError(null);
 
-            const result: ExploreActionResult = await getExploreProductsAction({
-                cursor: null,
-                search: nextSearch,
-                sortBy: nextSort,
-            });
+            try {
+                const result: ExploreActionResult =
+                    await getExploreProductsAction({
+                        cursor: null,
+                        search: nextSearch,
+                        sortBy: nextSort,
+                    });
 
-            if (currentRequestId !== requestId.current) {
-                return;
+                if (currentRequestId !== requestId.current) {
+                    return;
+                }
+
+                if (!result.success) {
+                    setFetchError(result.message);
+                    toast.error(result.message);
+                    return;
+                }
+
+                setProducts(result.products || []);
+                setHasMore(result.hasMore || false);
+                setNextCursor(result.nextCursor ?? null);
+            } catch {
+                if (currentRequestId !== requestId.current) {
+                    return;
+                }
+                const message = "Unable to load tools. Please try again.";
+                setFetchError(message);
+                toast.error(message);
+            } finally {
+                if (currentRequestId === requestId.current) {
+                    setIsLoading(false);
+                }
             }
-
-            setIsLoading(false);
-
-            if (!result.success) {
-                toast.error(result.message);
-                return;
-            }
-
-            setProducts(result.products || []);
-            setHasMore(result.hasMore || false);
-            setNextCursor(result.nextCursor ?? null);
         },
         [],
     );
@@ -80,11 +116,12 @@ export default function ProductExplorer({
         }
 
         const timeout = window.setTimeout(() => {
+            syncUrlParams(search, sortBy);
             void fetchProducts(search, sortBy);
         }, 300);
 
         return () => window.clearTimeout(timeout);
-    }, [search, sortBy, fetchProducts]);
+    }, [search, sortBy, fetchProducts, syncUrlParams]);
 
     const handleLoadMore = async () => {
         if (isLoading || !hasMore || !nextCursor) {
@@ -93,27 +130,40 @@ export default function ProductExplorer({
 
         const currentRequestId = ++requestId.current;
         setIsLoading(true);
+        setFetchError(null);
 
-        const result: ExploreActionResult = await getExploreProductsAction({
-            cursor: nextCursor,
-            search,
-            sortBy,
-        });
+        try {
+            const result: ExploreActionResult = await getExploreProductsAction({
+                cursor: nextCursor,
+                search,
+                sortBy,
+            });
 
-        if (currentRequestId !== requestId.current) {
-            return;
+            if (currentRequestId !== requestId.current) {
+                return;
+            }
+
+            if (!result.success) {
+                setFetchError(result.message);
+                toast.error(result.message);
+                return;
+            }
+
+            setProducts((current) => [...current, ...(result.products || [])]);
+            setHasMore(result.hasMore || false);
+            setNextCursor(result.nextCursor ?? null);
+        } catch {
+            if (currentRequestId !== requestId.current) {
+                return;
+            }
+            const message = "Unable to load more tools. Please try again.";
+            setFetchError(message);
+            toast.error(message);
+        } finally {
+            if (currentRequestId === requestId.current) {
+                setIsLoading(false);
+            }
         }
-
-        setIsLoading(false);
-
-        if (!result.success) {
-            toast.error(result.message);
-            return;
-        }
-
-        setProducts((current) => [...current, ...(result.products || [])]);
-        setHasMore(result.hasMore || false);
-        setNextCursor(result.nextCursor ?? null);
     };
 
     const handleSortChange = (nextSort: SortOption) => {
@@ -201,6 +251,31 @@ export default function ProductExplorer({
                     </button>
                 </div>
             </div>
+
+            {/* Inline Error Recovery Banner */}
+            {fetchError && (
+                <div
+                    role="alert"
+                    className="flex flex-wrap items-center justify-between gap-3 border-2 border-[#C93B2B] bg-[#FFF5F5] px-4 py-3 font-mono text-xs text-[#0F201D]">
+                    <span className="font-semibold text-[#C93B2B]">
+                        {fetchError}
+                    </span>
+                    <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() =>
+                            products.length > 0 && hasMore && nextCursor
+                                ? void handleLoadMore()
+                                : void fetchProducts(search, sortBy)
+                        }
+                        disabled={isLoading}
+                        className="h-8 rounded-none border-2 border-[#0F201D] bg-white font-mono text-[11px] font-bold uppercase text-[#0F201D] cursor-pointer">
+                        <RefreshCw className="mr-1.5 size-3" />
+                        Retry
+                    </Button>
+                </div>
+            )}
 
             {/* 3. Product Grid / Empty State */}
             {isLoading && products.length === 0 ? (

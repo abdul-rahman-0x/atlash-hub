@@ -35,8 +35,10 @@ export default function DashboardTabs({ activeTab, stats }: DashboardTabsProps) 
                         <span>{label}</span>
                         <span
                             className={cn(
-                                "rounded-none px-1.5 py-0.2 text-[10px] font-mono",
-                                isActive ? "bg-white/20 text-white" : "bg-[#0F201D]/10 text-[#0F201D]",
+                                "rounded-none px-1.5 py-0.5 text-[10px] font-mono font-black leading-none",
+                                isActive
+                                    ? "bg-[#FFE08A] text-[#0F201D]"
+                                    : "bg-[#0F201D]/10 text-[#0F201D]",
                             )}>
                             {count}
                         </span>

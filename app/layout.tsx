@@ -21,7 +21,7 @@ const barlow = Barlow_Semi_Condensed({
 });
 
 const SITE_URL =
-    process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+    process.env.NEXT_PUBLIC_APP_URL || "https://atlash-hub.vercel.app";
 
 export const viewport: Viewport = {
     themeColor: "#FBF7F0",

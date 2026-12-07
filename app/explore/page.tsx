@@ -10,17 +10,28 @@ import { getCurrentSession } from "@/lib/auth-session";
 
 export const metadata: Metadata = {
     title: "Explore Tools | Atlash Hub",
-    description: "Browse curated developer tools, micro-SaaS, and open-source software vetted by the community.",
+    description:
+        "Browse curated developer tools, micro-SaaS, and open-source software vetted by the community.",
 };
 
-export default async function ExplorePage() {
-    const session = await getCurrentSession();
+interface ExplorePageProps {
+    searchParams: Promise<{ q?: string; sort?: string }>;
+}
+
+export default async function ExplorePage({ searchParams }: ExplorePageProps) {
+    const [{ q, sort }, session] = await Promise.all([
+        searchParams,
+        getCurrentSession(),
+    ]);
+
+    const initialSearch = (q ?? "").trim().slice(0, 100);
+    const initialSortBy = sort === "latest" ? "latest" : "trending";
 
     const data = await getApprovedProductsPage({
         limit: EXPLORE_PAGE_SIZE,
         cursor: null,
-        search: "",
-        sortBy: "trending",
+        search: initialSearch,
+        sortBy: initialSortBy,
         userId: session?.user?.id ?? null,
     });
 
@@ -46,6 +57,8 @@ export default async function ExplorePage() {
                     products={data.products}
                     hasMore={data.hasMore}
                     nextCursor={data.nextCursor}
+                    initialSearch={initialSearch}
+                    initialSortBy={initialSortBy}
                 />
             </div>
         </main>

@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Loader2, MailCheck } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
@@ -10,7 +11,51 @@ import BackHome from "@/components/common/back-home";
 
 type AuthProvider = "magic-link" | "google" | "github" | null;
 
-export default function SignInPage() {
+/**
+ * Prevents open-redirect attacks by permitting only relative internal paths
+ * and blocking protocol-relative (//), backslash (/\), and external URLs.
+ */
+function getSafeCallbackUrl(raw: string | null): string {
+    if (!raw) return "/";
+    const trimmed = raw.trim();
+
+    if (
+        !trimmed.startsWith("/") ||
+        trimmed.startsWith("//") ||
+        trimmed.startsWith("/\\")
+    ) {
+        return "/";
+    }
+
+    try {
+        const parsed = new URL(trimmed, "https://atlash.local");
+        if (parsed.origin !== "https://atlash.local") {
+            return "/";
+        }
+
+        const safePath = `${parsed.pathname}${parsed.search}${parsed.hash}`;
+        if (safePath === "/sign-in" || safePath.startsWith("/sign-in?")) {
+            return "/";
+        }
+
+        return safePath;
+    } catch {
+        return "/";
+    }
+}
+
+function SignInFallback() {
+    return (
+        <div className="flex min-h-screen w-full items-center justify-center bg-background">
+            <Loader2 className="size-7 animate-spin text-foreground" />
+        </div>
+    );
+}
+
+function SignInContent() {
+    const searchParams = useSearchParams();
+    const safeCallbackUrl = getSafeCallbackUrl(searchParams.get("callbackUrl"));
+
     const { data: session, isPending } = authClient.useSession();
 
     const [email, setEmail] = useState("");
@@ -22,15 +67,15 @@ export default function SignInPage() {
 
     useEffect(() => {
         if (session) {
-            window.location.href = "/";
+            window.location.href = safeCallbackUrl;
         }
-    }, [session]);
+    }, [session, safeCallbackUrl]);
 
     useEffect(() => {
         if (!emailSent) return;
 
         const handleSuccess = () => {
-            window.location.href = "/";
+            window.location.href = safeCallbackUrl;
         };
 
         let channel: BroadcastChannel | null = null;
@@ -65,14 +110,10 @@ export default function SignInPage() {
             window.removeEventListener("storage", handleStorage);
             channel?.close();
         };
-    }, [emailSent]);
+    }, [emailSent, safeCallbackUrl]);
 
-    if (isPending) {
-        return (
-            <div className="flex min-h-screen w-full items-center justify-center bg-background">
-                <Loader2 className="size-7 animate-spin text-foreground" />
-            </div>
-        );
+    if (isPending || session) {
+        return <SignInFallback />;
     }
 
     const handleMagicLinkSignIn = async (
@@ -86,9 +127,14 @@ export default function SignInPage() {
         setLoadingProvider("magic-link");
 
         try {
+            const magicLinkCallback =
+                safeCallbackUrl === "/"
+                    ? "/confirmed"
+                    : `/confirmed?callbackUrl=${encodeURIComponent(safeCallbackUrl)}`;
+
             const { error: signInError } = await authClient.signIn.magicLink({
                 email,
-                callbackURL: "/confirmed",
+                callbackURL: magicLinkCallback,
             });
 
             if (signInError) {
@@ -112,7 +158,7 @@ export default function SignInPage() {
         try {
             const { error: socialError } = await authClient.signIn.social({
                 provider,
-                callbackURL: "/",
+                callbackURL: safeCallbackUrl,
             });
 
             if (socialError) {
@@ -154,7 +200,8 @@ export default function SignInPage() {
                                     <span className="font-bold text-foreground">
                                         {email}
                                     </span>
-                                    . Click the link in your email and this tab will automatically update.
+                                    . Click the link in your email and this tab
+                                    will automatically update.
                                 </p>
                             </div>
 
@@ -262,7 +309,9 @@ export default function SignInPage() {
                                 <div className="space-y-2">
                                     <Label htmlFor="email">
                                         Email address
-                                        <span className="text-red-500 ml-0.5">*</span>
+                                        <span className="text-red-500 ml-0.5">
+                                            *
+                                        </span>
                                     </Label>
 
                                     <Input
@@ -296,5 +345,13 @@ export default function SignInPage() {
                 </div>
             </section>
         </main>
+    );
+}
+
+export default function SignInPage() {
+    return (
+        <Suspense fallback={<SignInFallback />}>
+            <SignInContent />
+        </Suspense>
     );
 }
