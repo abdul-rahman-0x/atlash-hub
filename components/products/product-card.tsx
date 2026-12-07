@@ -9,6 +9,11 @@ import VerifiedBadge from "@/components/common/verified-badge";
 
 type Product = InferSelectModel<typeof products>;
 
+const compactNumberFormatter = new Intl.NumberFormat("en-US", {
+    notation: "compact",
+    maximumFractionDigits: 1,
+});
+
 export default function ProductCard({
     product,
     hasVoted = false,
@@ -75,7 +80,10 @@ export default function ProductCard({
 
                     <div className="mt-5 flex items-center gap-2 text-xs font-semibold text-[#0F201D]/45">
                         <Users className="size-3.5" />
-                        <span>{makers} makers using this</span>
+                        <span>
+                            {compactNumberFormatter.format(makers)} makers using
+                            this
+                        </span>
                     </div>
 
                     <div className="mt-auto pt-5">

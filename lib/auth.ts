@@ -6,7 +6,25 @@ import { db } from "@/db";
 import * as schema from "@/db/schema";
 import * as authSchema from "@/db/auth-schema";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+const FROM_EMAIL =
+    process.env.RESEND_FROM_EMAIL || "Atlash Hub <onboarding@resend.dev>";
+
+function escapeHtml(str: string): string {
+    return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+}
+
+function getResendClient(): Resend {
+    const apiKey = process.env.RESEND_API_KEY;
+    if (!apiKey) {
+        throw new Error("RESEND_API_KEY is not configured.");
+    }
+    return new Resend(apiKey);
+}
 
 export const auth = betterAuth({
     database: drizzleAdapter(db, {
@@ -21,21 +39,27 @@ export const auth = betterAuth({
     },
     socialProviders: {
         google: {
-            clientId: process.env.GOOGLE_CLIENT_ID!,
-            clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
+            clientId: process.env.GOOGLE_CLIENT_ID ?? "",
+            clientSecret: process.env.GOOGLE_CLIENT_SECRET ?? "",
         },
         github: {
-            clientId: process.env.GITHUB_CLIENT_ID!,
-            clientSecret: process.env.GITHUB_CLIENT_SECRET!,
+            clientId: process.env.GITHUB_CLIENT_ID ?? "",
+            clientSecret: process.env.GITHUB_CLIENT_SECRET ?? "",
         },
     },
     plugins: [
         magicLink({
+            expiresIn: 60 * 15, // Matches the 15-minute expiry stated in the email template
             sendMagicLink: async ({ email, url }) => {
-                await resend.emails.send({
-                    from: "Atlash Hub <onboarding@resend.dev>",
+                const resend = getResendClient();
+                const safeEmail = escapeHtml(email);
+                const safeUrl = escapeHtml(url);
+
+                const { error } = await resend.emails.send({
+                    from: FROM_EMAIL,
                     to: email,
                     subject: "Sign in to Atlash Hub",
+                    text: `Sign in to your Atlash Hub account (${email}):\n\n${url}\n\nThis magic link expires in 15 minutes. If you didn't request this email, you can safely ignore it.`,
                     html: `
                         <!DOCTYPE html>
                         <html lang="en">
@@ -62,11 +86,11 @@ export const auth = betterAuth({
                                                     </h1>
 
                                                     <p style="font-size: 14px; line-height: 1.6; color: #4A5553; margin: 0 0 28px 0;">
-                                                        We received an authentication request for <strong style="color: #0F201D;">${email}</strong>. Click the button below to verify your inbox and access your account.
+                                                        We received an authentication request for <strong style="color: #0F201D;">${safeEmail}</strong>. Click the button below to verify your inbox and access your account.
                                                     </p>
 
                                                     <div style="margin-bottom: 32px;">
-                                                        <a href="${url}" target="_blank" style="display: inline-block; background-color: #0F201D; color: #FFFFFF; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 13px; font-weight: 800; text-decoration: none; text-transform: uppercase; letter-spacing: 0.08em; padding: 14px 28px; border: 2px solid #0F201D; box-shadow: 3px 3px 0px #E97B77;">
+                                                        <a href="${safeUrl}" target="_blank" style="display: inline-block; background-color: #0F201D; color: #FFFFFF; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 13px; font-weight: 800; text-decoration: none; text-transform: uppercase; letter-spacing: 0.08em; padding: 14px 28px; border: 2px solid #0F201D; box-shadow: 3px 3px 0px #E97B77;">
                                                             Continue to Atlash Hub &rarr;
                                                         </a>
                                                     </div>
@@ -76,8 +100,8 @@ export const auth = betterAuth({
                                                             Or copy and paste this URL into your browser:
                                                         </p>
                                                         <div style="padding: 10px 12px; background-color: #ECECE6; border: 1px solid #D6DCD6; word-break: break-all;">
-                                                            <a href="${url}" style="font-size: 11px; line-height: 1.5; color: #0F201D; text-decoration: underline; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;">
-                                                                ${url}
+                                                            <a href="${safeUrl}" style="font-size: 11px; line-height: 1.5; color: #0F201D; text-decoration: underline; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;">
+                                                                ${safeUrl}
                                                             </a>
                                                         </div>
                                                     </div>
@@ -101,6 +125,11 @@ export const auth = betterAuth({
                         </html>
                     `,
                 });
+
+                if (error) {
+                    console.error("[MagicLink] Resend error:", error);
+                    throw new Error("Failed to send sign-in email.");
+                }
             },
         }),
     ],

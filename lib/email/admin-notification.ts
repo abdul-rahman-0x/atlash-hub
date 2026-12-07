@@ -25,13 +25,16 @@ function sanitizeSubject(str: string): string {
   return str.replace(/[\r\n]/g, "").trim();
 }
 
+function isSafeHttpUrl(url: string): boolean {
+  return /^https?:\/\//i.test(url.trim());
+}
+
 interface AdminAlertParams {
   productName: string;
   tagline: string;
   slug: string;
   submittedBy: string;
   websiteUrl: string;
-  githubUrl?: string | null;
   idempotencyKey?: string;
 }
 
@@ -52,13 +55,14 @@ export async function sendAdminNewSubmissionEmail(
 
   if (adminRecipients.length === 0) return;
 
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+  const appUrl =
+    process.env.NEXT_PUBLIC_APP_URL || "https://atlash-hub.vercel.app";
   const moderationUrl = `${appUrl}/admin`;
   const safeProduct = escapeHtml(payload.productName);
   const safeTagline = escapeHtml(payload.tagline);
   const safeSubmittedBy = escapeHtml(payload.submittedBy);
   const safeWebsite = escapeHtml(payload.websiteUrl);
-  const safeGithub = payload.githubUrl ? escapeHtml(payload.githubUrl) : null;
+  const hasSafeWebsite = isSafeHttpUrl(payload.websiteUrl);
   const subject = sanitizeSubject(
     `[New Submission] ${payload.productName} requires moderation`,
   );
@@ -93,8 +97,10 @@ export async function sendAdminNewSubmissionEmail(
                                                     <h2 style="font-size: 18px; font-weight: 800; color: #0F201D; margin: 0 0 6px 0;">${safeProduct}</h2>
                                                     <p style="font-size: 13px; color: #4A5553; margin: 0 0 12px 0;">${safeTagline}</p>
                                                     <div style="font-family: monospace; font-size: 12px; color: #0F201D;">
-                                                        &bull; <strong>Website:</strong> <a href="${safeWebsite}" style="color: #0F201D;">${safeWebsite}</a><br/>
-                                                        ${safeGithub ? `&bull; <strong>Repo:</strong> <a href="${safeGithub}" style="color: #0F201D;">${safeGithub}</a><br/>` : ""}
+                                                        &bull; <strong>Website:</strong> ${hasSafeWebsite
+            ? `<a href="${safeWebsite}" style="color: #0F201D;">${safeWebsite}</a>`
+            : safeWebsite
+          }
                                                     </div>
                                                 </div>
                                                 <div style="margin-bottom: 28px;">
@@ -121,9 +127,8 @@ export async function sendAdminNewSubmissionEmail(
   }
 }
 
-interface AdminAlertModifiedParams {
+interface AdminResubmissionAlertParams {
   productName: string;
-  oldName?: string;
   tagline: string;
   slug: string;
   submittedBy: string;
@@ -133,7 +138,7 @@ interface AdminAlertModifiedParams {
 }
 
 export async function sendAdminResubmissionAlert(
-  payload: AdminAlertModifiedParams,
+  payload: AdminResubmissionAlertParams,
 ): Promise<void> {
   const resend = getResendClient();
   if (!resend) return;

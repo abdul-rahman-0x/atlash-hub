@@ -102,8 +102,16 @@ export async function getAllApprovedProducts() {
         .orderBy(desc(products.voteCount), desc(products.id));
 }
 
-export async function getAllProducts() {
-    return await db.select().from(products).orderBy(desc(products.voteCount), desc(products.id));
+export async function getApprovedProductsForSitemap() {
+    return await db
+        .select({
+            slug: products.slug,
+            updatedAt: products.updatedAt,
+            createAt: products.createAt,
+        })
+        .from(products)
+        .where(eq(products.status, "approved"))
+        .orderBy(desc(products.updatedAt), desc(products.id));
 }
 
 export async function hasUserVoted(productId: number, userId: string) {
@@ -125,15 +133,15 @@ type ExploreSort = "trending" | "latest";
 
 type ExploreCursor =
     | {
-          sortBy: "trending";
-          voteCount: number;
-          id: number;
-      }
+        sortBy: "trending";
+        voteCount: number;
+        id: number;
+    }
     | {
-          sortBy: "latest";
-          createAt: string | null;
-          id: number;
-      };
+        sortBy: "latest";
+        createAt: string | null;
+        id: number;
+    };
 
 function encodeCursor(cursor: ExploreCursor): string {
     return Buffer.from(JSON.stringify(cursor)).toString("base64url");
@@ -204,10 +212,10 @@ export async function getApprovedProductsPage({
 
     const searchCondition = query
         ? or(
-              ilike(products.name, `%${query}%`),
-              ilike(products.tagline, `%${query}%`),
-              sql`${products.tags}::text ilike ${`%${query}%`}`,
-          )
+            ilike(products.name, `%${query}%`),
+            ilike(products.tagline, `%${query}%`),
+            sql`${products.tags}::text ilike ${`%${query}%`}`,
+        )
         : undefined;
 
     let cursorCondition;
@@ -259,34 +267,34 @@ export async function getApprovedProductsPage({
 
     const productsQuery = userId
         ? db
-              .select({
-                  ...getTableColumns(products),
+            .select({
+                ...getTableColumns(products),
 
-                  hasVoted: sql<boolean>`
+                hasVoted: sql<boolean>`
                           CASE
                               WHEN ${productVotes.id} IS NOT NULL
                               THEN true
                               ELSE false
                           END
                       `,
-              })
-              .from(products)
-              .leftJoin(
-                  productVotes,
-                  and(
-                      eq(productVotes.productId, products.id),
-                      eq(productVotes.userId, userId),
-                  ),
-              )
-              .where(whereClause)
+            })
+            .from(products)
+            .leftJoin(
+                productVotes,
+                and(
+                    eq(productVotes.productId, products.id),
+                    eq(productVotes.userId, userId),
+                ),
+            )
+            .where(whereClause)
         : db
-              .select({
-                  ...getTableColumns(products),
+            .select({
+                ...getTableColumns(products),
 
-                  hasVoted: sql<boolean>`false`,
-              })
-              .from(products)
-              .where(whereClause);
+                hasVoted: sql<boolean>`false`,
+            })
+            .from(products)
+            .where(whereClause);
 
     const productsData = await productsQuery
         .orderBy(

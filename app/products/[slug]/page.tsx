@@ -10,6 +10,18 @@ import BackHome from "@/components/common/back-home";
 import VerifiedBadge from "@/components/common/verified-badge";
 import { ArrowUpRight } from "lucide-react";
 
+const compactNumberFormatter = new Intl.NumberFormat("en-US", {
+    notation: "compact",
+    maximumFractionDigits: 1,
+});
+
+const exactNumberFormatter = new Intl.NumberFormat("en-US");
+
+function isSafeHttpUrl(url: string | null | undefined): url is string {
+    if (!url) return false;
+    return /^https?:\/\//i.test(url.trim());
+}
+
 export async function generateMetadata({
     params,
 }: {
@@ -42,7 +54,6 @@ export async function generateMetadata({
             title: `${product.name} | Atlash Hub`,
             description: productDescription,
             type: "website",
-            images: [{ url: "/banner.png" }],
         },
         twitter: {
             card: "summary_large_image",
@@ -82,6 +93,9 @@ export default async function ProductDetailPage({
         : "Recently";
 
     const makersScore = Math.floor(product.voteCount * 0.55 + 40);
+    const safeWebsiteUrl = isSafeHttpUrl(product.websiteUrl)
+        ? product.websiteUrl.trim()
+        : null;
 
     const builderDisplay = product.submittedBy?.includes("@")
         ? product.submittedBy.split("@")[0]
@@ -147,7 +161,7 @@ export default async function ProductDetailPage({
                                 </span>
                             </div>
 
-                            <div className="hidden sm:block w-[1px] h-6 bg-[#0F201D]/10" />
+                            <div className="hidden sm:block w-px h-6 bg-[#0F201D]/10" />
 
                             <div>
                                 <span className="block text-[10px] font-bold uppercase tracking-widest text-[#0F201D]/45 font-mono">
@@ -158,14 +172,17 @@ export default async function ProductDetailPage({
                                 </span>
                             </div>
 
-                            <div className="hidden sm:block w-[1px] h-6 bg-[#0F201D]/10" />
+                            <div className="hidden sm:block w-px h-6 bg-[#0F201D]/10" />
 
                             <div>
                                 <span className="block text-[10px] font-bold uppercase tracking-widest text-[#0F201D]/45 font-mono">
                                     Community
                                 </span>
-                                <span className="font-black text-sm text-[#0F201D] mt-0.5 block">
-                                    {makersScore} builders
+                                <span
+                                    title={`${exactNumberFormatter.format(makersScore)} builders`}
+                                    className="font-black text-sm text-[#0F201D] mt-0.5 block">
+                                    {compactNumberFormatter.format(makersScore)}{" "}
+                                    builders
                                 </span>
                             </div>
                         </div>
@@ -199,20 +216,21 @@ export default async function ProductDetailPage({
                     </div>
 
                     <aside className="lg:col-span-4 lg:sticky lg:top-24 space-y-8 lg:pl-10 lg:border-l border-[#0F201D]/10">
-                        {product.websiteUrl && (
+                        {safeWebsiteUrl && (
                             <div className="space-y-3 text-left">
                                 <h3 className="text-xs font-bold uppercase tracking-widest text-[#0F201D]/45 font-mono">
                                     Live Product
                                 </h3>
                                 <p className="text-xs text-[#0F201D]/60 leading-relaxed">
-                                    Launch the external application to explore this tool live.
+                                    Launch the external application to explore
+                                    this tool live.
                                 </p>
                                 <Button
                                     asChild
                                     size="lg"
-                                    className="w-full bg-[#E27C72] text-black font-black border-2 border-[#0F201D] hover:bg-[#d46f65] rounded-xl py-6 shadow-[3px_3px_0px_0px_#0F201D] transition-all active:translate-x-[1px] active:translate-y-[1px] active:shadow-[2px_2px_0px_0px_#0F201D] cursor-pointer text-sm">
+                                    className="w-full bg-[#E27C72] text-black font-black border-2 border-[#0F201D] hover:bg-[#d46f65] rounded-xl py-6 shadow-[3px_3px_0px_0px_#0F201D] transition-all active:translate-x-px active:translate-y-px active:shadow-[2px_2px_0px_0px_#0F201D] cursor-pointer text-sm">
                                     <a
-                                        href={product.websiteUrl}
+                                        href={safeWebsiteUrl}
                                         target="_blank"
                                         rel="noopener noreferrer"
                                         className="inline-flex items-center justify-center gap-1.5">
@@ -228,9 +246,10 @@ export default async function ProductDetailPage({
                                 Support Project
                             </h3>
                             <p className="text-xs text-[#0F201D]/60 leading-relaxed">
-                                Upvote to help this project climb the community leaderboard.
+                                Upvote to help this project climb the community
+                                leaderboard.
                             </p>
-                            <div className="w-full min-h-[48px]">
+                            <div className="w-full min-h-12">
                                 <VotingButtons
                                     productId={product.id}
                                     voteCount={product.voteCount}

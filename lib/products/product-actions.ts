@@ -1,11 +1,12 @@
 "use server";
 
+import crypto from "node:crypto";
 import { db } from "@/db";
 import { products, productVotes } from "@/db/schema";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { getCurrentSession } from "@/lib/auth-session";
-import { FormState } from "@/types";
+import { FormState, PRODUCT_LIMITS } from "@/types";
 import { and, eq, gte, sql } from "drizzle-orm";
 import { z } from "zod";
 import { sendAdminNewSubmissionEmail } from "@/lib/email/admin-notification";
@@ -24,66 +25,105 @@ function sanitizeUrl(url: string): string {
 const ProductSubmitSchema = z.object({
     name: z
         .string()
+        .trim()
         .min(2, "Product name must be at least 2 characters.")
-        .max(50, "Product name can be at most 50 characters."),
+        .max(
+            PRODUCT_LIMITS.name,
+            `Product name can be at most ${PRODUCT_LIMITS.name} characters.`,
+        ),
 
     websiteUrl: z
         .string()
+        .trim()
+        .max(
+            PRODUCT_LIMITS.websiteUrl,
+            `Website URL can be at most ${PRODUCT_LIMITS.websiteUrl} characters.`,
+        )
         .transform((val) => sanitizeUrl(val))
-        .pipe(z.string().url("Please enter a valid URL.")),
+        .pipe(
+            z
+                .string()
+                .max(
+                    PRODUCT_LIMITS.websiteUrl,
+                    `Website URL can be at most ${PRODUCT_LIMITS.websiteUrl} characters.`,
+                )
+                .url("Please enter a valid URL.")
+                .refine(
+                    (val) => /^https?:\/\//i.test(val),
+                    "URL must use http:// or https:// protocol.",
+                ),
+        ),
 
     tagline: z
         .string()
+        .trim()
         .min(3, "Tagline must be at least 3 characters.")
-        .max(80, "Tagline must be at most 80 characters."),
+        .max(
+            PRODUCT_LIMITS.tagline,
+            `Tagline must be at most ${PRODUCT_LIMITS.tagline} characters.`,
+        ),
 
-    tags: z.string().min(1, "Please provide at least one category tag."),
+    tags: z
+        .string()
+        .trim()
+        .min(1, "Please provide at least one category tag.")
+        .max(
+            PRODUCT_LIMITS.tags,
+            `Tags can be at most ${PRODUCT_LIMITS.tags} characters.`,
+        )
+        .refine((val) => {
+            const parsed = val
+                .split(",")
+                .map((t) => t.trim())
+                .filter(Boolean);
+            return parsed.length > 0;
+        }, "Please provide at least one valid, non-empty category tag."),
 
     description: z
         .string()
+        .trim()
         .min(10, "Full story must be at least 10 characters.")
-        .max(400, "Full story can be at most 400 characters."),
+        .max(
+            PRODUCT_LIMITS.description,
+            `Full story can be at most ${PRODUCT_LIMITS.description} characters.`,
+        ),
 });
 
 const ProductIdSchema = z.number().int().positive("Invalid product ID.");
 
 function slugify(text: string): string {
-    return text
+    const cleaned = text
         .toString()
         .toLowerCase()
         .trim()
         .replace(/\s+/g, "-")
         .replace(/[^\w\-]+/g, "")
-        .replace(/\-\-+/g, "-");
+        .replace(/\-\-+/g, "-")
+        .replace(/^-+|-+$/g, "");
+
+    return cleaned || "tool";
 }
 
 async function generateUniqueSlug(name: string): Promise<string> {
     const baseSlug = slugify(name);
-
     let slug = baseSlug;
-    let counter = 0;
 
-    while (true) {
+    for (let counter = 0; counter < 5; counter++) {
         const existing = await db
-            .select()
+            .select({ id: products.id })
             .from(products)
             .where(eq(products.slug, slug))
             .limit(1);
 
         if (existing.length === 0) {
-            break;
+            return slug;
         }
 
-        const shortId = Math.random().toString(36).substring(2, 6);
+        const shortId = crypto.randomBytes(2).toString("hex");
         slug = `${baseSlug}-${shortId}`;
-        counter++;
-
-        if (counter > 5) {
-            break;
-        }
     }
 
-    return slug;
+    return `${baseSlug}-${crypto.randomBytes(4).toString("hex")}`;
 }
 
 export async function addProductAction(
@@ -103,11 +143,11 @@ export async function addProductAction(
         };
     }
 
-    const name = formData.get("name") as string;
-    const websiteUrl = formData.get("websiteUrl") as string;
-    const tagline = formData.get("tagline") as string;
-    const tagsRaw = formData.get("tags") as string;
-    const description = formData.get("description") as string;
+    const name = String(formData.get("name") ?? "");
+    const websiteUrl = String(formData.get("websiteUrl") ?? "");
+    const tagline = String(formData.get("tagline") ?? "");
+    const tagsRaw = String(formData.get("tags") ?? "");
+    const description = String(formData.get("description") ?? "");
 
     const result = ProductSubmitSchema.safeParse({
         name,
@@ -142,7 +182,8 @@ export async function addProductAction(
         if (Number(recentSubmissions?.count ?? 0) >= 3) {
             return {
                 success: false,
-                message: "Daily submission limit reached. You can submit up to 3 products every 24 hours.",
+                message:
+                    "Daily submission limit reached. You can submit up to 3 products every 24 hours.",
                 errors: {
                     rateLimit: ["Daily submission limit reached (max 3/day)."],
                 },
@@ -176,6 +217,10 @@ export async function addProductAction(
         revalidatePath("/");
         revalidatePath("/explore");
         revalidatePath("/submit");
+        revalidatePath("/dashboard");
+        revalidatePath("/admin");
+
+        const idempotencyKey = `atlash-admin-new-${insertedProduct.id}-${Date.now()}`;
 
         // Non-blocking side effect: executes immediately after HTTP response is returned
         after(async () => {
@@ -185,6 +230,7 @@ export async function addProductAction(
                 slug: insertedProduct.slug,
                 submittedBy: insertedProduct.submittedBy ?? "Anonymous",
                 websiteUrl: insertedProduct.websiteUrl ?? "",
+                idempotencyKey,
             });
         });
 
@@ -235,19 +281,28 @@ export async function upvoteProductAction(
         };
     }
 
+    let insertedVoteId: number | null = null;
+
     try {
-        const product = await db
+        // 1. Verify product exists and is approved (live)
+        const [product] = await db
             .select({
                 id: products.id,
+                slug: products.slug,
             })
             .from(products)
-            .where(eq(products.id, parsedProductId.data))
+            .where(
+                and(
+                    eq(products.id, parsedProductId.data),
+                    eq(products.status, "approved"),
+                ),
+            )
             .limit(1);
 
-        if (product.length === 0) {
+        if (!product) {
             return {
                 success: false,
-                message: "Product not found.",
+                message: "Product not found or not available for voting.",
                 errors: {
                     productId: ["Product not found."],
                 },
@@ -255,6 +310,7 @@ export async function upvoteProductAction(
             };
         }
 
+        // 2. Atomic single-vote insert (unique index prevents duplicates under concurrency)
         const insertedVote = await db
             .insert(productVotes)
             .values({
@@ -279,16 +335,25 @@ export async function upvoteProductAction(
             };
         }
 
+        insertedVoteId = insertedVote[0].id;
+
+        // 3. Increment voteCount only after unique vote insert succeeded
         await db
             .update(products)
             .set({
                 voteCount: sql`${products.voteCount} + 1`,
             })
-            .where(eq(products.id, parsedProductId.data));
+            .where(
+                and(
+                    eq(products.id, parsedProductId.data),
+                    eq(products.status, "approved"),
+                ),
+            );
 
         revalidatePath("/");
         revalidatePath("/explore");
-        revalidatePath(`/products/${parsedProductId.data}`);
+        revalidatePath(`/products/${product.slug}`);
+        revalidatePath("/dashboard");
 
         return {
             success: true,
@@ -297,6 +362,15 @@ export async function upvoteProductAction(
             timestamp: Date.now(),
         };
     } catch (err) {
+        if (insertedVoteId !== null) {
+            await db
+                .delete(productVotes)
+                .where(eq(productVotes.id, insertedVoteId))
+                .catch((cleanupErr) =>
+                    console.error("Vote rollback cleanup failed:", cleanupErr),
+                );
+        }
+
         console.error("Upvote action crash:", err);
 
         return {
