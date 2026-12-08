@@ -6,103 +6,15 @@ import { products, productVotes } from "@/db/schema";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { getCurrentSession } from "@/lib/auth-session";
-import { FormState, PRODUCT_LIMITS } from "@/types";
+import { FormState } from "@/types";
 import { and, eq, gte, sql } from "drizzle-orm";
-import { z } from "zod";
 import { sendAdminNewSubmissionEmail } from "@/lib/email/admin-notification";
-
-function sanitizeUrl(url: string): string {
-    let sanitized = url.trim();
-    if (!sanitized) return "";
-
-    if (!/^https?:\/\//i.test(sanitized)) {
-        sanitized = `https://${sanitized}`;
-    }
-
-    return sanitized;
-}
-
-const ProductSubmitSchema = z.object({
-    name: z
-        .string()
-        .trim()
-        .min(2, "Product name must be at least 2 characters.")
-        .max(
-            PRODUCT_LIMITS.name,
-            `Product name can be at most ${PRODUCT_LIMITS.name} characters.`,
-        ),
-
-    websiteUrl: z
-        .string()
-        .trim()
-        .max(
-            PRODUCT_LIMITS.websiteUrl,
-            `Website URL can be at most ${PRODUCT_LIMITS.websiteUrl} characters.`,
-        )
-        .transform((val) => sanitizeUrl(val))
-        .pipe(
-            z
-                .string()
-                .max(
-                    PRODUCT_LIMITS.websiteUrl,
-                    `Website URL can be at most ${PRODUCT_LIMITS.websiteUrl} characters.`,
-                )
-                .url("Please enter a valid URL.")
-                .refine(
-                    (val) => /^https?:\/\//i.test(val),
-                    "URL must use http:// or https:// protocol.",
-                ),
-        ),
-
-    tagline: z
-        .string()
-        .trim()
-        .min(3, "Tagline must be at least 3 characters.")
-        .max(
-            PRODUCT_LIMITS.tagline,
-            `Tagline must be at most ${PRODUCT_LIMITS.tagline} characters.`,
-        ),
-
-    tags: z
-        .string()
-        .trim()
-        .min(1, "Please provide at least one category tag.")
-        .max(
-            PRODUCT_LIMITS.tags,
-            `Tags can be at most ${PRODUCT_LIMITS.tags} characters.`,
-        )
-        .refine((val) => {
-            const parsed = val
-                .split(",")
-                .map((t) => t.trim())
-                .filter(Boolean);
-            return parsed.length > 0;
-        }, "Please provide at least one valid, non-empty category tag."),
-
-    description: z
-        .string()
-        .trim()
-        .min(10, "Full story must be at least 10 characters.")
-        .max(
-            PRODUCT_LIMITS.description,
-            `Full story can be at most ${PRODUCT_LIMITS.description} characters.`,
-        ),
-});
-
-const ProductIdSchema = z.number().int().positive("Invalid product ID.");
-
-function slugify(text: string): string {
-    const cleaned = text
-        .toString()
-        .toLowerCase()
-        .trim()
-        .replace(/\s+/g, "-")
-        .replace(/[^\w\-]+/g, "")
-        .replace(/\-\-+/g, "-")
-        .replace(/^-+|-+$/g, "");
-
-    return cleaned || "tool";
-}
+import {
+    ProductFormSchema,
+    ProductIdSchema,
+    parseProductTags,
+    slugify,
+} from "@/lib/products/product-validations";
 
 async function generateUniqueSlug(name: string): Promise<string> {
     const baseSlug = slugify(name);
@@ -132,7 +44,7 @@ export async function addProductAction(
 ): Promise<FormState> {
     const session = await getCurrentSession();
 
-    if (!session?.user) {
+    if (!session?.user?.id) {
         return {
             success: false,
             message: "Unauthenticated. Please log in to submit a product.",
@@ -149,7 +61,7 @@ export async function addProductAction(
     const tagsRaw = String(formData.get("tags") ?? "");
     const description = String(formData.get("description") ?? "");
 
-    const result = ProductSubmitSchema.safeParse({
+    const result = ProductFormSchema.safeParse({
         name,
         websiteUrl,
         tagline,
@@ -192,12 +104,7 @@ export async function addProductAction(
         }
 
         const uniqueSlug = await generateUniqueSlug(result.data.name);
-
-        const cleanTags = result.data.tags
-            .split(",")
-            .map((tag) => tag.trim().toLowerCase())
-            .filter(Boolean)
-            .slice(0, 6);
+        const cleanTags = parseProductTags(result.data.tags);
 
         const [insertedProduct] = await db
             .insert(products)
@@ -257,7 +164,7 @@ export async function upvoteProductAction(
 ): Promise<FormState> {
     const session = await getCurrentSession();
 
-    if (!session?.user) {
+    if (!session?.user?.id) {
         return {
             success: false,
             message: "You must be logged in to upvote a project.",
@@ -337,18 +244,36 @@ export async function upvoteProductAction(
 
         insertedVoteId = insertedVote[0].id;
 
-        // 3. Increment voteCount only after unique vote insert succeeded
-        await db
+        // 3. Increment voteCount only if still approved; preserve editorial updatedAt
+        const updatedProduct = await db
             .update(products)
             .set({
                 voteCount: sql`${products.voteCount} + 1`,
+                updatedAt: sql`${products.updatedAt}`,
             })
             .where(
                 and(
                     eq(products.id, parsedProductId.data),
                     eq(products.status, "approved"),
                 ),
-            );
+            )
+            .returning({ id: products.id });
+
+        // TOCTOU protection: roll back vote if product was unapproved/deleted mid-request
+        if (updatedProduct.length === 0) {
+            await db
+                .delete(productVotes)
+                .where(eq(productVotes.id, insertedVoteId));
+
+            return {
+                success: false,
+                message: "Product not found or not available for voting.",
+                errors: {
+                    productId: ["Product not found."],
+                },
+                timestamp: Date.now(),
+            };
+        }
 
         revalidatePath("/");
         revalidatePath("/explore");

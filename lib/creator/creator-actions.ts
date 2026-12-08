@@ -2,91 +2,17 @@
 
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
-import { z } from "zod";
 import { db } from "@/db";
 import { products } from "@/db/schema";
 import { and, eq, inArray } from "drizzle-orm";
 import { getCurrentSession } from "@/lib/auth-session";
-import {
-  CreatorActionResult,
-  CreatorEditProductInput,
-  PRODUCT_LIMITS,
-} from "@/types";
+import { CreatorActionResult, CreatorEditProductInput } from "@/types";
 import { sendAdminResubmissionAlert } from "@/lib/email/admin-notification";
-
-function sanitizeUrl(url: string): string {
-  let sanitized = url.trim();
-  if (!sanitized) return "";
-  if (!/^https?:\/\//i.test(sanitized)) {
-    sanitized = `https://${sanitized}`;
-  }
-  return sanitized;
-}
-
-const ProductIdSchema = z.number().int().positive("Invalid product ID.");
-
-const CreatorEditSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(2, "Product name must be at least 2 characters.")
-    .max(
-      PRODUCT_LIMITS.name,
-      `Product name can be at most ${PRODUCT_LIMITS.name} characters.`,
-    ),
-  websiteUrl: z
-    .string()
-    .trim()
-    .max(
-      PRODUCT_LIMITS.websiteUrl,
-      `Website URL can be at most ${PRODUCT_LIMITS.websiteUrl} characters.`,
-    )
-    .transform((val) => sanitizeUrl(val))
-    .pipe(
-      z
-        .string()
-        .max(
-          PRODUCT_LIMITS.websiteUrl,
-          `Website URL can be at most ${PRODUCT_LIMITS.websiteUrl} characters.`,
-        )
-        .url("Please enter a valid website URL.")
-        .refine(
-          (val) => /^https?:\/\//i.test(val),
-          "URL must use http:// or https:// protocol.",
-        ),
-    ),
-  tagline: z
-    .string()
-    .trim()
-    .min(3, "Tagline must be at least 3 characters.")
-    .max(
-      PRODUCT_LIMITS.tagline,
-      `Tagline can be at most ${PRODUCT_LIMITS.tagline} characters.`,
-    ),
-  tags: z
-    .string()
-    .trim()
-    .min(1, "Please provide at least one category tag.")
-    .max(
-      PRODUCT_LIMITS.tags,
-      `Tags can be at most ${PRODUCT_LIMITS.tags} characters.`,
-    )
-    .refine((val) => {
-      const parsed = val
-        .split(",")
-        .map((t) => t.trim())
-        .filter(Boolean);
-      return parsed.length > 0;
-    }, "Please provide at least one valid, non-empty category tag."),
-  description: z
-    .string()
-    .trim()
-    .min(10, "Description must be at least 10 characters.")
-    .max(
-      PRODUCT_LIMITS.description,
-      `Description can be at most ${PRODUCT_LIMITS.description} characters.`,
-    ),
-});
+import {
+  ProductFormSchema,
+  ProductIdSchema,
+  parseProductTags,
+} from "@/lib/products/product-validations";
 
 /**
  * Updates a pending product submission.
@@ -106,7 +32,7 @@ export async function updateCreatorProductAction(
     return { success: false, message: "Invalid product identifier." };
   }
 
-  const validated = CreatorEditSchema.safeParse(data);
+  const validated = ProductFormSchema.safeParse(data);
   if (!validated.success) {
     return {
       success: false,
@@ -116,11 +42,7 @@ export async function updateCreatorProductAction(
   }
 
   try {
-    const cleanTags = validated.data.tags
-      .split(",")
-      .map((t) => t.trim().toLowerCase())
-      .filter(Boolean)
-      .slice(0, 6);
+    const cleanTags = parseProductTags(validated.data.tags);
 
     // Atomic CAS: Only update if the product belongs to this user AND is currently pending
     const [updated] = await db
@@ -187,7 +109,7 @@ export async function resubmitProductAction(
     return { success: false, message: "Invalid product identifier." };
   }
 
-  const validated = CreatorEditSchema.safeParse(data);
+  const validated = ProductFormSchema.safeParse(data);
   if (!validated.success) {
     return {
       success: false,
@@ -197,11 +119,7 @@ export async function resubmitProductAction(
   }
 
   try {
-    const cleanTags = validated.data.tags
-      .split(",")
-      .map((t) => t.trim().toLowerCase())
-      .filter(Boolean)
-      .slice(0, 6);
+    const cleanTags = parseProductTags(validated.data.tags);
 
     // Atomic CAS: Transitions from rejected to pending in-place
     const [resubmitted] = await db

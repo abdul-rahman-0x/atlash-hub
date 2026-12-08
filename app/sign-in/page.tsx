@@ -8,41 +8,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import BackHome from "@/components/common/back-home";
+import { getSafeCallbackUrl } from "@/lib/security/url";
 
 type AuthProvider = "magic-link" | "google" | "github" | null;
-
-/**
- * Prevents open-redirect attacks by permitting only relative internal paths
- * and blocking protocol-relative (//), backslash (/\), and external URLs.
- */
-function getSafeCallbackUrl(raw: string | null): string {
-    if (!raw) return "/";
-    const trimmed = raw.trim();
-
-    if (
-        !trimmed.startsWith("/") ||
-        trimmed.startsWith("//") ||
-        trimmed.startsWith("/\\")
-    ) {
-        return "/";
-    }
-
-    try {
-        const parsed = new URL(trimmed, "https://atlash.local");
-        if (parsed.origin !== "https://atlash.local") {
-            return "/";
-        }
-
-        const safePath = `${parsed.pathname}${parsed.search}${parsed.hash}`;
-        if (safePath === "/sign-in" || safePath.startsWith("/sign-in?")) {
-            return "/";
-        }
-
-        return safePath;
-    } catch {
-        return "/";
-    }
-}
 
 function SignInFallback() {
     return (

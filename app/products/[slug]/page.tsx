@@ -5,11 +5,10 @@ import type { Metadata } from "next";
 import { hasUserVoted, getProductBySlug } from "@/lib/products/product-select";
 import VotingButtons from "@/components/products/voting-buttons";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import BackHome from "@/components/common/back-home";
 import VerifiedBadge from "@/components/common/verified-badge";
-import { ArrowUpRight } from "lucide-react";
 import VisitWebsiteButton from "@/components/products/visit-website-button";
+import { isSafeHttpUrl } from "@/lib/security/url";
 
 const compactNumberFormatter = new Intl.NumberFormat("en-US", {
     notation: "compact",
@@ -17,11 +16,6 @@ const compactNumberFormatter = new Intl.NumberFormat("en-US", {
 });
 
 const exactNumberFormatter = new Intl.NumberFormat("en-US");
-
-function isSafeHttpUrl(url: string | null | undefined): url is string {
-    if (!url) return false;
-    return /^https?:\/\//i.test(url.trim());
-}
 
 export async function generateMetadata({
     params,
