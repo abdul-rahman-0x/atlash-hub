@@ -89,25 +89,25 @@ const STEPS = [
         step: "01",
         label: "SUBMIT",
         badgeStyle: "bg-[#FFE08A] text-[#0F201D]",
-        title: "Share your tool",
+        title: "Share your product",
         description:
-            "Submit your project name, live URL, and a clear value proposition in under two minutes.",
+            "Add your product name, website link, tags, and a short summary in under two minutes.",
     },
     {
         step: "02",
         label: "REVIEW",
         badgeStyle: "bg-[#D2ECDB] text-[#0F201D]",
-        title: "Human verification",
+        title: "Checked before launch",
         description:
-            "Engineers inspect your live demo and technical utility to keep the directory free of spam.",
+            "Every tool is reviewed for working links and real quality—and if anything needs fixing, you can update and resubmit from your dashboard.",
     },
     {
         step: "03",
-        label: "LAUNCH",
+        label: "GROW",
         badgeStyle: "bg-[#FAC9C2] text-[#0F201D]",
-        title: "Go live on Explore",
+        title: "Go live & track visits",
         description:
-            "Approved tools launch on the public feed to gain organic visibility and peer feedback.",
+            "Approved tools appear on Explore with a verified badge, community upvotes, and live visit stats in your Creator Dashboard.",
     },
 ] as const;
 
@@ -123,7 +123,7 @@ export default function SubmitSection() {
                             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#0F201D] opacity-40" />
                             <span className="relative inline-flex size-2 rounded-full bg-[#0F201D]" />
                         </span>
-                        <span>Maker Index</span>
+                        <span>For Makers</span>
                     </div>
 
                     {/* Clean Left-Aligned Headline */}
@@ -137,7 +137,7 @@ export default function SubmitSection() {
 
                     {/* Minimal Copy */}
                     <p className="text-base sm:text-lg text-[#E2E8E2] leading-relaxed max-w-md font-medium">
-                        Submit your developer tool, library, or micro-SaaS to get verified and discovered by technical peers.
+                        Submit your tool in minutes. Once approved, real developers can discover it, upvote it, and visit your site.
                     </p>
 
                     {/* Action Group */}
@@ -165,18 +165,18 @@ export default function SubmitSection() {
                     </div>
 
                     {/* Minimal Trust Line */}
-                    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2 text-xs font-mono text-[#D6DCD6]">
+                    <div className="flex flex-wrap items-center gap-x-4 sm:gap-x-5 gap-y-2 pt-2 text-xs font-mono text-[#D6DCD6]">
                         <span className="flex items-center gap-1.5">
                             <MinimalCheckIcon />
-                            Free forever
+                            Free to list
                         </span>
                         <span className="flex items-center gap-1.5">
                             <MinimalCheckIcon />
-                            24h review
+                            Reviewed first
                         </span>
                         <span className="flex items-center gap-1.5">
                             <MinimalCheckIcon />
-                            Dev-focused
+                            Live analytics
                         </span>
                     </div>
                 </div>
