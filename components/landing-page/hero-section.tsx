@@ -60,8 +60,8 @@ export default function HeroSection() {
             <div className="wrapper relative z-10 max-w-4xl mx-auto px-6 sm:px-8 flex flex-col items-center text-center">
                 {/* Header Meta Badge */}
                 <HeaderTag
-                    firstTitle="Curated by makers"
-                    secondTitle="Verified for developers"
+                    firstTitle="Reviewed before launch"
+                    secondTitle="Built for makers"
                 />
 
                 {/* Display Headline */}
@@ -76,7 +76,7 @@ export default function HeroSection() {
 
                 {/* Subtitle */}
                 <p className="mb-9 max-w-2xl text-base sm:text-lg lg:text-xl font-medium leading-relaxed text-[#E2E8E2]">
-                    A structured directory of modern developer utilities, micro-SaaS, and open-source software. Explore verified tools vetted by real engineers, or launch your own work directly to an active technical audience.
+                    A trusted directory to launch and find developer tools. Every listing is reviewed before going live, helping makers get discovered and grow.
                 </p>
 
                 {/* Tactile Button Group */}
