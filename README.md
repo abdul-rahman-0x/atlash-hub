@@ -3,8 +3,8 @@
 
   <h1>ATLASH HUB</h1>
 
-  <p><strong>A curated discovery and verification platform for developer tools, libraries, and micro-SaaS products.</strong></p>
-
+  <p><strong>A trusted directory to launch and discover developer tools—every listing is reviewed before going live, helping makers get discovered by real people and grow their products.</strong></p>
+  
   <p>
     <a href="https://atlash-hub.vercel.app"><strong>Explore Live Platform →</strong></a>
   </p>
@@ -14,9 +14,10 @@
     <img src="https://img.shields.io/badge/React-19-%2361DAFB?style=flat&logo=react&logoColor=black" alt="React 19" />
     <img src="https://img.shields.io/badge/TypeScript-Strict-%233178C6?style=flat&logo=typescript&logoColor=white" alt="TypeScript" />
     <img src="https://img.shields.io/badge/Tailwind_CSS-v4-%2306B6D4?style=flat&logo=tailwindcss&logoColor=white" alt="Tailwind CSS v4" />
-    <img src="https://img.shields.io/badge/Better_Auth-In--Database_RBAC-%23000000?style=flat" alt="Better Auth" />
-    <img src="https://img.shields.io/badge/Drizzle_ORM-Type--Safe-%23C5F74F?style=flat&logo=drizzle&logoColor=black" alt="Drizzle ORM" />
-    <img src="https://img.shields.io/badge/Neon-Serverless_Postgres-%2300E699?style=flat&logo=postgresql&logoColor=black" alt="Neon Postgres" />
+    <img src="https://img.shields.io/badge/Better_Auth-OAuth_%2B_Magic_Link-%23000000?style=flat" alt="Better Auth" />
+    <img src="https://img.shields.io/badge/Drizzle_ORM-Neon_Postgres-%23C5F74F?style=flat&logo=drizzle&logoColor=black" alt="Drizzle ORM" />
+    <img src="https://img.shields.io/badge/Vitest-61_Passing-%236E9F18?style=flat&logo=vitest&logoColor=white" alt="Vitest 61 Passing" />
+    <a href="https://github.com/abdul-rahman-0x/atlash-hub/actions/workflows/ci.yml"><img src="https://github.com/abdul-rahman-0x/atlash-hub/actions/workflows/ci.yml/badge.svg" alt="CI Status" /></a>
   </p>
 </div>
 
@@ -24,124 +25,136 @@
 
 ## Table of Contents
 
-- [Overview](#overview)
-  - [Target Audience](#target-audience)
-  - [Core User Flow](#core-user-flow)
-- [Core Platform Capabilities](#core-platform-capabilities)
-- [Product Moderation Lifecycle](#product-moderation-lifecycle)
-- [Database Architecture & Entity Graph](#database-architecture--entity-graph)
-- [Security & Performance Design](#security--performance-design)
+- [Why Atlash Hub](#why-atlash-hub)
+- [How the Platform Works](#how-the-platform-works)
+  - [Creator Dashboard & Submission Lifecycle](#1-creator-dashboard--submission-lifecycle)
+  - [Curated Discovery & Upvoting](#2-curated-discovery--upvoting)
+  - [Human Moderation & Listing Immutability](#3-human-moderation--listing-immutability)
+- [Verification & Creator Lifecycle](#verification--creator-lifecycle)
+- [Architecture & Security](#architecture--security) 
+- [Testing & CI Pipeline](#testing--ci-pipeline) 
 - [Tech Stack](#tech-stack)
 - [Project Structure](#project-structure)
 - [Getting Started](#getting-started)
   - [Prerequisites](#1-prerequisites)
-  - [Installation](#2-repository-setup)
-  - [Environment Configuration](#3-environment-configuration)
-  - [Database Initialization](#4-database-initialization)
-  - [Development Server](#5-launch-development-server)
+  - [Clone & Install](#2-clone--install)
+  - [Configure Environment Variables](#3-configure-environment-variables)
+  - [Initialize the Database](#4-initialize-the-database)
+  - [Run Locally](#5-run-locally)
 - [Roadmap](#roadmap)
 - [License](#license)
 - [Author](#author)
 
 ---
 
-## Overview
+## Why Atlash Hub
 
-Finding reliable developer software is frustrating. Great open-source utilities and indie tools frequently get lost in social feeds, unindexed forums, or uncurated link lists stuffed with marketing noise.
+Most software directories are either one-way link dumps full of dead URLs or "submit and forget" forms that never tell makers what happened to their launch.
 
-**Atlash Hub** provides a structured, community-indexed alternative. It operates as a verified product directory where creators showcase active tools and community members surface vetted software through authenticated reviews and a server-enforced moderation pipeline.
+**Atlash Hub** is built as a **two-sided verification directory**:
+- **On the public side**, visitors and engineering teams browse vetted developer tools with shareable search, real community upvotes, and dynamic SEO cards.
+- **On the maker side**, creators get a dedicated **Creator Dashboard** to manage submissions, read exact moderator feedback if something needs fixing, resubmit in one flow, and measure real outbound traffic sent to their site.
 
-### Target Audience
-
-* **Developers & Indie Builders**: Showcase software with live links, source repositories, and technical specs to reach an engineering audience.
-* **Engineering Teams**: Discover tested tools, inspect project health, and compare alternatives without promotional bloat.
-* **Reviewers & Curators**: Review submissions, moderate listings, and prevent stale or spam submissions from reaching the public feed.
-
-### Core User Flow
-
-1. **Search & Filter**: Browse products by category, tech stack, and verified community ratings with instant client-side filtering.
-2. **Submit Projects**: Authenticate via GitHub or Google to submit an application with technical specs and repository targets.
-3. **Community Upvoting**: Support quality tools with single-vote composite constraints that prevent vote duplication.
-4. **Moderator Verification**: Administrators review submissions in a protected queue, validating repository health before approving public indexing.
+Every listing passes through human review before going live—and once verified, it is locked against post-approval edits so a trusted tool can never be quietly swapped into spam or phishing links later.
 
 ---
 
-## Core Platform Capabilities
+## How the Platform Works
 
-* **Server-Rendered Directory**: Public discovery pages are generated via Next.js Server Components for instant initial paint and zero unnecessary client JavaScript.
-* **Two-Tier Quality Control**: New tools enter a protected `PENDING` queue, preventing unvetted entries from appearing on the live discovery feed.
-* **Native In-Database Authentication**: Powered by **Better Auth**, storing sessions and user records directly in PostgreSQL with strict Role-Based Access Control (RBAC).
-* **Instant Cache Revalidation**: On-demand route cache purging via `revalidatePath('/explore')` reflects moderator approvals immediately across public pages.
-* **Composite Key Upvoting**: Relational constraints prevent bot or duplicate vote loops at the database schema level.
+### 1. Creator Dashboard & Submission Lifecycle
+Builders sign in with **Google, GitHub, or Magic Link** and submit up to 3 tools per 24 hours on `/submit`. From `/dashboard`, they manage the full lifecycle of their products:
+* **Live Traction Metrics**: Track real community upvotes and abuse-filtered outbound clicks (`visitCount`) per product.
+* **Status Tabs & Actionable Feedback**: Filter by `All`, `Live`, `Pending Review`, `Declined`, or `Upvoted Tools`. Declined listings display the moderator's exact reason inline.
+* **Edit or Fix & Resubmit**: Update pending drafts freely, or revise a declined tool and push it straight back into the review queue while keeping its original slug.
+* **Shareable Verified Badges**: Copy direct listing URLs or 1-click Markdown badges for GitHub READMEs once a tool is live.
+
+### 2. Curated Discovery & Upvoting
+* **Fast Directory (`/explore`)**: Keyset cursor pagination (`Trending` and `Recents`) with URL-synced search queries (`?q=...&sort=...`) so filtered views are always shareable.
+* **Single-Vote Integrity**: Authenticated users can upvote approved tools once, backed by database-level uniqueness constraints and optimistic UI updates.
+* **SEO & Social Previews (`/products/[slug]`)**: Dynamic `/sitemap.xml`, `/robots.txt`, true HTTP `404` responses for missing or unapproved pages, and dynamically generated OpenGraph cards.
+
+### 3. Human Moderation & Listing Immutability
+* **Protected Review Queue (`/admin`)**: Moderators review pending tools, approve listings, or decline/remove them with preset or custom feedback reasons.
+* **Locked Verified Listings**: Once approved, a product's details are locked in both the UI and PostgreSQL (`pending`-only edits).
+* **Non-Blocking Notifications**: Approval, decline, and removal emails are sent asynchronously via **Resend** inside Next.js `after()` so UI responses stay instant.
 
 ---
 
-## Product Moderation Lifecycle
-
-Every submission follows a deterministic pipeline from creation through verification and cache purging:
+## Verification & Creator Lifecycle
 
 ```mermaid
 sequenceDiagram
     autonumber
     actor Creator as Creator
-    participant App as Server Action
+    participant App as Next.js Server Actions
     participant DB as Neon PostgreSQL
+    participant Email as Resend (after)
     actor Admin as Moderator
 
-    Creator->>App: Submit product (Metadata, Repo, Specs)
-    App->>DB: Insert record (Status: "PENDING")
-    DB-->>Creator: Submission queued for review
+    Creator->>App: Submit tool (/submit, max 3 / 24h)
+    App->>DB: Insert product (status: "pending")
+    App->>Email: Notify admins asynchronously
+    Admin->>App: Review on /admin (Approve or Decline with reason)
+    App->>DB: Atomic conditional update (prevents race conditions)
+    App->>App: Purge caches (/, /explore, /products/[slug], /admin)
+    App->>Email: Send creator status & feedback email
 
-    Admin->>App: Access moderation panel (/admin)
-    App->>DB: Query pending submissions
-    Admin->>App: Dispatch approve action
-    App->>DB: Update record (Status: "APPROVED")
-    App->>App: Trigger revalidatePath('/explore')
-    App-->>Admin: Feed cache purged & item live
+    alt Tool Approved (Live)
+        Creator->>App: Track upvotes & outbound clicks on /dashboard
+        Note over Creator,DB: Approved listings are locked against post-approval edits
+    else Tool Declined (Rejected)
+        Creator->>App: Read feedback & click "Fix & Resubmit"
+        App->>DB: Transition rejected -> pending (clear old feedback)
+        App->>Email: Alert admins of resubmission
+    end
 ```
 
 ---
 
-## Database Architecture & Entity Graph
+## Architecture & Security
 
-The relational schema is built with Drizzle ORM, utilizing foreign-key cascades, automated timestamps, and explicit indexation on high-frequency lookup keys:
+Atlash Hub runs on **Next.js 16 (App Router + Cache Components)** with **Neon Serverless PostgreSQL** and **Drizzle ORM**. Key engineering safeguards are enforced at the server and SQL layers:
 
-```text
-db/
-├── schema.ts           # Business schemas (Products, Categories, Reviews, Votes)
-├── auth-schema.ts      # Identity schemas (Users, Sessions, Accounts, Verifications)
-└── seeds.ts            # Local development fixtures
-```
-
-### Relational Entity Graph
-
-* **`users`**: Core identity storage with role attributes (`user`, `moderator`, `admin`).
-* **`sessions`**: Server-managed authentication tokens with cryptographic expiration boundaries.
-* **`products`**: Product specifications, repository links, media assets, owner foreign keys, and status flags (`pending`, `approved`, `rejected`).
-* **`reviews` & `votes`**: Community interaction records constrained by composite primary keys (`userId`, `productId`) to enforce single-vote integrity.
+* **Data Model & Indexing**: Uses Better Auth identity tables (`user`, `session`, `account`, `verification`) alongside `products` and `product_votes`, backed by composite B-Tree indexes for keyset pagination and unique `(product_id, user_id)` vote enforcement with cascade deletes.
+* **IDOR & Ownership Enforcement**: Creator edits, resubmissions, and withdrawals enforce ownership and expected status directly inside SQL `WHERE` clauses—never trusting client-submitted state.
+* **Dual-Layer Admin RBAC**: Admin routes and Server Actions validate the Better Auth session and re-verify the user directly against PostgreSQL outside `try/catch` (preserving Next.js redirects and blocking stale session cookies).
+* **Race-Safe Mutations & Rollbacks**: Moderation transitions use conditional `WHERE ... RETURNING` updates to stop duplicate emails on concurrent clicks. Upvotes combine `onConflictDoNothing()`, an `approved`-only `UPDATE ... RETURNING`, and automatic vote cleanup if an increment fails or a tool is unapproved mid-request.
+* **Abuse-Resistant Outbound Tracking (`POST /api/products/track-visit`)**: Uses `navigator.sendBeacon` + `sessionStorage` tab deduplication, same-origin `Origin`/`Referer` enforcement, bot User-Agent filtering, per-IP burst limits, and a 10-minute `HttpOnly` cookie cooldown while keeping editorial `updatedAt` timestamps intact for sitemaps.
+* **Unified Validation & Link Safety**: Shared Zod schemas (`lib/products/product-validations.ts`) and URL sanitizers (`lib/security/url.ts`) block open redirects (`//`, `/\`) and unsafe schemes (`javascript:`, `data:`) across auth callbacks, rendered links, and HTML-escaped emails.
 
 ---
 
-## Security & Performance Design
+## Testing & CI Pipeline
 
-1. **Server-Side Validation**: All mutations run via Next.js Server Actions validated through strict **Zod** schemas before executing database transactions.
-2. **Layered RBAC Protection**: Administrative endpoints enforce both route-level middleware checks and database-level user role verification on every mutation.
-3. **Connection Pooling**: Neon serverless connection pooling prevents pool exhaustion during concurrent read/write spikes.
-4. **Static Regeneration**: Discovery routes rely on static rendering paired with on-demand cache revalidation, serving instant cached pages until a moderator update triggers an invalidation.
+* **61 Automated Tests Across 6 Vitest Suites (`tests/`)**:
+  * `tests/security/url-safety.test.ts` — Open-redirect guards, `http/https` checks, and URL normalization.
+  * `tests/validation/product-schemas.test.ts` — Field bounds, comma-only tags, unsafe URL rejection, moderation reason limits, and `slugify` fallbacks.
+  * `tests/actions/admin-moderation.test.ts` — Admin RBAC barriers, 0-row concurrency guards, `approvedAt` cleanup, and `after()` email dispatch.
+  * `tests/actions/creator-actions.test.ts` — IDOR ownership checks, approved-listing immutability, mass-assignment protection, and compiled Drizzle SQL AST assertions (`PgDialect.sqlToQuery`).
+  * `tests/actions/product-actions.test.ts` — 24-hour submission rate limits, slug collisions, unapproved upvote blocking, duplicate-vote guards, and compensating rollbacks.
+  * `tests/api/track-visit.test.ts` — Cross-origin `403` enforcement, bot filtering, cookie cooldowns, IP burst limits, and `updatedAt` preservation.
+  *(Unit suites verify control flow, Zod validation, and compiled Drizzle SQL `WHERE` predicates with mocked DB, session, and Resend transports.)*
+* **GitHub Actions CI (`.github/workflows/ci.yml`)**: Automatically runs `pnpm tsc --noEmit`, `pnpm lint`, `pnpm test`, and `pnpm build` on every push to `main` and every pull request.
+
+```bash
+pnpm test          # Run all 61 tests once
+pnpm test:watch    # Run Vitest in watch mode
+```
 
 ---
 
 ## Tech Stack
 
-* **Framework**: Next.js 16 (App Router, Server Actions, React 19)
-* **Language**: TypeScript (Strict Mode)
-* **Authentication**: Better Auth (In-Database Sessions, OAuth)
-* **Database**: Neon Serverless PostgreSQL
-* **ORM**: Drizzle ORM
-* **Validation**: Zod
-* **Styling**: Tailwind CSS v4, Radix UI Primitives
-* **Package Manager**: pnpm
-* **Deployment**: Vercel
+| Layer | Technology |
+| :--- | :--- |
+| **Framework** | Next.js 16 (App Router, Cache Components, Server Actions), React 19 |
+| **Language** | TypeScript (Strict Mode) |
+| **Database & ORM** | Neon Serverless PostgreSQL (`neon-http`) + Drizzle ORM |
+| **Authentication** | Better Auth (Google OAuth, GitHub OAuth, Magic Link) |
+| **Validation & Email** | Zod + Resend (`after()` non-blocking delivery) |
+| **Styling & UI** | Tailwind CSS v4, Radix UI / shadcn Primitives, Lucide Icons, Sonner |
+| **Testing & CI** | Vitest + GitHub Actions |
+| **Deployment** | Vercel |
 
 ---
 
@@ -149,23 +162,45 @@ db/
 
 ```text
 atlash-hub/
+├── .github/workflows/ci.yml         # CI: typecheck, lint, Vitest, and production build
 ├── app/
-│   ├── (auth)/             # Authentication views and OAuth callbacks
-│   ├── (public)/           # Explore feed, search, and product details
-│   ├── admin/              # Protected moderation review dashboard
-│   ├── api/auth/[...all]/  # Better Auth wildcard HTTP handler
-│   └── submit/             # Authenticated submission wizard
+│   ├── (home)/                      # Landing page (Hero, Featured, Recent, CTA)
+│   ├── admin/                       # Protected moderation queue & review history
+│   ├── api/
+│   │   ├── auth/[...all]/           # Better Auth HTTP handler
+│   │   └── products/track-visit/    # Outbound visit tracking API
+│   ├── confirmed/                   # Magic-link confirmation & safe redirect
+│   ├── dashboard/                   # Creator Dashboard + streaming loading skeleton
+│   ├── explore/                     # Cursor-paginated, URL-synced directory
+│   ├── products/[slug]/             # Tool detail page (404 guard + dynamic OG image)
+│   ├── sign-in/                     # OAuth & Magic Link sign-in
+│   ├── submit/                      # Authenticated product submission form
+│   ├── guidelines/, privacy/, support/, terms/
+│   ├── robots.ts                    # Crawler rules
+│   └── sitemap.ts                   # Dynamic XML sitemap for approved tools
 ├── components/
-│   ├── admin/              # Review queue tables and approval controls
-│   ├── forms/              # Zod-backed form controllers
-│   ├── products/           # Product cards, badges, and upvote controls
-│   └── ui/                 # Design system primitives
-├── db/                     # Drizzle schemas, migrations, and seed scripts
+│   ├── admin/                       # Review queue cards & moderation reason dialog
+│   ├── common/                      # Header, UserMenu, Footer, VerifiedBadge, EmptyState
+│   ├── dashboard/                   # Creator stats, tabs, cards & edit/resubmit modal
+│   ├── forms/                       # Submission form controls
+│   ├── landing-page/                # Home page sections
+│   ├── products/                    # Cards, Explorer, VotingButtons, VisitWebsiteButton
+│   └── ui/                          # Design system primitives
+├── db/                              # Drizzle client, schema, auth-schema & seeds
+├── drizzle/                         # Generated SQL migrations
 ├── lib/
-│   ├── actions/            # Type-safe Server Actions
-│   ├── auth.ts             # Better Auth server configuration
-│   └── auth-client.ts      # Client session helpers
-└── types/                  # Shared domain contracts and DTOs
+│   ├── admin/                       # Admin config, verifyAdmin & moderation actions
+│   ├── creator/                     # Creator queries & lifecycle actions
+│   ├── email/                       # Resend templates (creator & admin notifications)
+│   ├── products/                    # Public queries, submit/upvote actions & Zod schemas
+│   ├── security/                    # URL & open-redirect safety helpers
+│   ├── auth.ts, auth-client.ts, auth-session.ts, utils.ts
+├── tests/
+│   ├── actions/                     # Server Action unit & SQL AST suites
+│   ├── api/                         # Route handler tests
+│   ├── security/                    # URL & redirect safety tests
+│   └── validation/                  # Zod schema & helper tests
+└── types/                           # Shared domain types & validation limits
 ```
 
 ---
@@ -174,12 +209,11 @@ atlash-hub/
 
 ### 1. Prerequisites
 
-Ensure the following tools are installed:
-* Node.js `22.0.0` or higher
-* [pnpm](https://pnpm.io/) (`npm install -g pnpm`)
-* A [Neon PostgreSQL](https://neon.tech) database instance
+* **Node.js** `22.0.0` or higher
+* **pnpm** (`npm install -g pnpm`)
+* A **[Neon PostgreSQL](https://neon.tech)** database instance
 
-### 2. Repository Setup
+### 2. Clone & Install
 
 ```bash
 git clone https://github.com/abdul-rahman-0x/atlash-hub.git
@@ -187,61 +221,42 @@ cd atlash-hub
 pnpm install
 ```
 
-### 3. Environment Configuration
+### 3. Configure Environment Variables
 
-Create a local environment file:
+Copy the example file and fill in your credentials (see `.env.example` for all required and optional keys):
 
 ```bash
 cp .env.example .env.local
 ```
 
-Configure your service credentials:
-
-```env
-# Database
-DATABASE_URL="postgresql://username:password@ep-sample-pooler.region.neon.tech/atlash?sslmode=require"
-
-# Better Auth
-BETTER_AUTH_SECRET="your_32_character_base64_secret"
-BETTER_AUTH_URL="http://localhost:3000"
-
-# OAuth Providers
-GOOGLE_CLIENT_ID="your_google_oauth_client_id"
-GOOGLE_CLIENT_SECRET="your_google_oauth_client_secret"
-
-GITHUB_CLIENT_ID="your_github_oauth_client_id"
-GITHUB_CLIENT_SECRET="your_github_oauth_client_secret"
-
-# App
-NEXT_PUBLIC_APP_URL="http://localhost:3000"
-```
-
-### 4. Database Initialization
+### 4. Initialize the Database
 
 ```bash
-# Push schemas to Neon PostgreSQL
-pnpm drizzle-kit push
+# Push schema & indexes to Neon PostgreSQL
+pnpm db:push
 
-# (Optional) Seed initial categories and products
+# (Optional) Seed sample products
 pnpm db:seed
 ```
 
-### 5. Launch Development Server
+### 5. Run Locally
 
 ```bash
 pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) to access the application.
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ---
 
 ## Roadmap
 
-- [ ] Automated GitHub repository health checks (stars, license, commit recency).
-- [ ] RSS and webhook feeds for newly approved products by category.
-- [ ] Creator dashboard with analytics on profile views and external link clicks.
-- [ ] Public developer API for querying verified tools programmatically.
+- [x] Creator Dashboard (`/dashboard`) with submission lifecycle, moderator feedback, and outbound click analytics.
+- [x] Dynamic SEO (`/sitemap.xml`, `/robots.txt`, HTTP `404` guards, and per-product `opengraph-image.tsx`).
+- [x] Automated Vitest security/validation test suites (61 tests) and GitHub Actions CI.
+- [ ] RSS feeds (`/feed.xml`) for newly approved tools by tag/category.
+- [ ] Public read-only developer API (`GET /api/v1/products`) with cursor pagination and rate limiting.
+- [ ] Live PostgreSQL container integration tests in CI.
 
 ---
 
@@ -253,4 +268,4 @@ Distributed under the [MIT License](LICENSE).
 
 ## Author
 
-Crafted by **[Abdul Rahman](https://github.com/abdul-rahman-0x)**
+Built by **[Abdul Rahman](https://github.com/abdul-rahman-0x)**
