@@ -72,6 +72,7 @@ export interface CreatorDashboardStats {
     rejected: number;
     upvoted: number;
     totalVotesReceived: number;
+    totalVisitsReceived: number;
 }
 
 export interface CreatorEditProductInput {

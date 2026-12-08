@@ -23,6 +23,7 @@ export const products = pgTable(
         websiteUrl: text("website_url"),
         tags: json("tags").$type<string[]>(), // e.g. ["AI", "Productivity"]
         voteCount: integer("vote_count").notNull().default(0),
+        visitCount: integer("visit_count").notNull().default(0),
         createAt: timestamp("create_at", { withTimezone: true }).defaultNow(),
         approvedAt: timestamp("approved_at", { withTimezone: true }),
         status: varchar("status", { length: 20 }).default("pending"), // pending | approved | rejected
