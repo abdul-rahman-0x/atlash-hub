@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import BackHome from "@/components/common/back-home";
 import VerifiedBadge from "@/components/common/verified-badge";
 import { ArrowUpRight } from "lucide-react";
+import VisitWebsiteButton from "@/components/products/visit-website-button";
 
 const compactNumberFormatter = new Intl.NumberFormat("en-US", {
     notation: "compact",
@@ -225,19 +226,10 @@ export default async function ProductDetailPage({
                                     Launch the external application to explore
                                     this tool live.
                                 </p>
-                                <Button
-                                    asChild
-                                    size="lg"
-                                    className="w-full bg-[#E27C72] text-black font-black border-2 border-[#0F201D] hover:bg-[#d46f65] rounded-xl py-6 shadow-[3px_3px_0px_0px_#0F201D] transition-all active:translate-x-px active:translate-y-px active:shadow-[2px_2px_0px_0px_#0F201D] cursor-pointer text-sm">
-                                    <a
-                                        href={safeWebsiteUrl}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="inline-flex items-center justify-center gap-1.5">
-                                        Visit Website
-                                        <ArrowUpRight className="w-4 h-4" />
-                                    </a>
-                                </Button>
+                                <VisitWebsiteButton
+                                    productId={product.id}
+                                    websiteUrl={safeWebsiteUrl}
+                                />
                             </div>
                         )}
 

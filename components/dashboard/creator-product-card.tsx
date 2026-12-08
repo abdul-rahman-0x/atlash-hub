@@ -94,6 +94,16 @@ export default function CreatorProductCard({
         setIsEditOpen(true);
     };
 
+    const compactFormatter = new Intl.NumberFormat("en-US", {
+        notation: "compact",
+        maximumFractionDigits: 1,
+    });
+
+    function isSafeHttpUrl(url: string | null | undefined): url is string {
+        if (!url) return false;
+        return /^https?:\/\//i.test(url.trim());
+    }
+
     return (
         <article className="rounded-none border-2 border-[#0F201D] bg-white p-5 shadow-[3px_3px_0px_0px_#0F201D] text-left transition-all">
             {/* Header */}
@@ -105,31 +115,41 @@ export default function CreatorProductCard({
 
                     <Badge
                         className={`rounded-none border border-[#0F201D] px-2 py-0.5 text-[10px] font-mono font-black uppercase tracking-wider shadow-[1px_1px_0px_0px_#0F201D] ${isLive
-                                ? "bg-[#D2ECDB] text-[#0F201D]"
-                                : isPending
-                                    ? "bg-[#FFE08A] text-[#0F201D]"
-                                    : "bg-[#FAC9C2] text-[#0F201D]"
+                            ? "bg-[#D2ECDB] text-[#0F201D]"
+                            : isPending
+                                ? "bg-[#FFE08A] text-[#0F201D]"
+                                : "bg-[#FAC9C2] text-[#0F201D]"
                             }`}>
                         {isLive ? "Live on Explore" : isPending ? "Pending Review" : "Declined"}
                     </Badge>
 
                     {isLive && (
-                        <span className="font-mono text-xs font-bold text-emerald-800">
-                            ▲ {product.voteCount} {product.voteCount === 1 ? "vote" : "votes"}
-                        </span>
+                        <div className="flex items-center gap-2.5 font-mono text-xs font-bold">
+                            <span className="text-emerald-800">
+                                ▲ {compactFormatter.format(product.voteCount)}{" "}
+                                {product.voteCount === 1 ? "vote" : "votes"}
+                            </span>
+                            <span className="text-[#0F201D]/30">&bull;</span>
+                            <span
+                                title={`${product.visitCount} outbound site visits`}
+                                className="text-[#0F201D]/75">
+                                ↗ {compactFormatter.format(product.visitCount)}{" "}
+                                {product.visitCount === 1 ? "visit" : "visits"}
+                            </span>
+                        </div>
                     )}
                 </div>
 
                 <div className="flex items-center gap-3">
-                    {product.websiteUrl && (
-                        <Link
-                            href={product.websiteUrl}
+                    {isSafeHttpUrl(product.websiteUrl) && (
+                        <a
+                            href={product.websiteUrl.trim()}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="inline-flex items-center gap-1 text-xs font-mono font-bold text-[#0F201D]/70 hover:text-[#0F201D] hover:underline">
                             <span>Visit Site</span>
                             <ExternalLink className="size-3" />
-                        </Link>
+                        </a>
                     )}
 
                     {isLive && (

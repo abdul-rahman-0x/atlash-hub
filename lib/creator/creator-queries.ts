@@ -23,6 +23,7 @@ export const getCreatorDashboardStats = cache(
                 pending: sql<number>`count(*) filter (where ${products.status} = 'pending')::int`,
                 rejected: sql<number>`count(*) filter (where ${products.status} = 'rejected')::int`,
                 totalVotesReceived: sql<number>`coalesce(sum(${products.voteCount}), 0)::int`,
+                totalVisitsReceived: sql<number>`coalesce(sum(${products.visitCount}), 0)::int`,
             })
             .from(products)
             .where(eq(products.userId, userId));
@@ -41,6 +42,7 @@ export const getCreatorDashboardStats = cache(
                 ),
             );
 
+
         return {
             total: rawProductStats?.total ?? 0,
             approved: rawProductStats?.approved ?? 0,
@@ -48,6 +50,7 @@ export const getCreatorDashboardStats = cache(
             rejected: rawProductStats?.rejected ?? 0,
             upvoted: rawUpvotedStats?.upvoted ?? 0,
             totalVotesReceived: rawProductStats?.totalVotesReceived ?? 0,
+            totalVisitsReceived: rawProductStats?.totalVisitsReceived ?? 0,
         };
     },
 );
@@ -86,10 +89,10 @@ export const getCreatorProducts = cache(
             tab === "approved"
                 ? eq(products.status, "approved")
                 : tab === "pending"
-                  ? eq(products.status, "pending")
-                  : tab === "rejected"
-                    ? eq(products.status, "rejected")
-                    : undefined;
+                    ? eq(products.status, "pending")
+                    : tab === "rejected"
+                        ? eq(products.status, "rejected")
+                        : undefined;
 
         const whereClause = statusCondition
             ? and(eq(products.userId, userId), statusCondition)
