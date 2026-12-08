@@ -22,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import EditProductDialog from "./edit-product-dialog";
+import { isSafeHttpUrl } from "@/lib/security/url";
 
 export default function CreatorProductCard({
     product,
@@ -98,11 +99,6 @@ export default function CreatorProductCard({
         notation: "compact",
         maximumFractionDigits: 1,
     });
-
-    function isSafeHttpUrl(url: string | null | undefined): url is string {
-        if (!url) return false;
-        return /^https?:\/\//i.test(url.trim());
-    }
 
     return (
         <article className="rounded-none border-2 border-[#0F201D] bg-white p-5 shadow-[3px_3px_0px_0px_#0F201D] text-left transition-all">

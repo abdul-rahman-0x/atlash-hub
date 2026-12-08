@@ -8,21 +8,17 @@ import { AdminStats, ProductType } from "@/types";
 import { and, desc, eq, lt, ne, or, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
-import { z } from "zod";
 import {
     sendCreatorApprovedEmail,
     sendCreatorDeclinedEmail,
     sendCreatorDeletedEmail,
 } from "@/lib/email/creator-notification";
+import {
+    ModerationReasonSchema,
+    ProductIdSchema,
+} from "@/lib/products/product-validations";
 
 const DEFAULT_PAGE_SIZE = 20;
-
-const ProductIdSchema = z.number().int().positive("Invalid product ID.");
-const ModerationReasonSchema = z
-    .string()
-    .trim()
-    .min(3, "Moderation reason must be at least 3 characters.")
-    .max(300, "Moderation reason must be at most 300 characters.");
 
 export interface GetAdminDashboardParams {
     tab?: "pending" | "history";

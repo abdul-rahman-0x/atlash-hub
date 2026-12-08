@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import { isSafeHttpUrl } from "@/lib/security/url";
 
 function getResendClient(): Resend | null {
   const apiKey = process.env.RESEND_API_KEY;
@@ -23,10 +24,6 @@ function escapeHtml(str: string): string {
 
 function sanitizeSubject(str: string): string {
   return str.replace(/[\r\n]/g, "").trim();
-}
-
-function isSafeHttpUrl(url: string): boolean {
-  return /^https?:\/\//i.test(url.trim());
 }
 
 interface AdminAlertParams {

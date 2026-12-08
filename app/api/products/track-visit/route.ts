@@ -10,6 +10,8 @@ const TrackVisitSchema = z.object({
 });
 
 const VISIT_COOLDOWN_MS = 10 * 60 * 1000; // 10 minutes per product per visitor
+const IP_WINDOW_MS = 60_000;
+const MAX_IP_MAP_ENTRIES = 1000;
 const COOKIE_NAME = "atlash_visited";
 const BOT_UA_REGEX =
     /bot|crawler|spider|slurp|bingpreview|facebookexternalhit|headless|curl|wget|python-requests/i;
@@ -17,12 +19,26 @@ const BOT_UA_REGEX =
 // Lightweight per-instance burst limiter (max 30 tracked visits / min per IP)
 const ipBurstMap = new Map<string, { count: number; resetAt: number }>();
 
+function pruneExpiredIpEntries(now: number) {
+    for (const [key, entry] of ipBurstMap.entries()) {
+        if (now > entry.resetAt) {
+            ipBurstMap.delete(key);
+        }
+    }
+    if (ipBurstMap.size >= MAX_IP_MAP_ENTRIES) {
+        ipBurstMap.clear();
+    }
+}
+
 function isIpRateLimited(ip: string): boolean {
     const now = Date.now();
     const entry = ipBurstMap.get(ip);
 
     if (!entry || now > entry.resetAt) {
-        ipBurstMap.set(ip, { count: 1, resetAt: now + 60_000 });
+        if (ipBurstMap.size >= MAX_IP_MAP_ENTRIES) {
+            pruneExpiredIpEntries(now);
+        }
+        ipBurstMap.set(ip, { count: 1, resetAt: now + IP_WINDOW_MS });
         return false;
     }
 
@@ -47,6 +63,7 @@ function parseVisitedCookie(raw: string | undefined): Map<number, number> {
             Number.isInteger(id) &&
             id > 0 &&
             Number.isFinite(ts) &&
+            ts <= now + 60_000 &&
             now - ts < VISIT_COOLDOWN_MS
         ) {
             map.set(id, ts);
@@ -56,7 +73,6 @@ function parseVisitedCookie(raw: string | undefined): Map<number, number> {
 }
 
 function serializeVisitedCookie(map: Map<number, number>): string {
-    // Keep only the 20 most recent entries to keep cookie size tiny
     return Array.from(map.entries())
         .sort((a, b) => b[1] - a[1])
         .slice(0, 20)
@@ -65,23 +81,30 @@ function serializeVisitedCookie(map: Map<number, number>): string {
 }
 
 export async function POST(request: NextRequest) {
-    // 1. Same-origin check (when Origin header is sent)
-    const origin = request.headers.get("origin");
+    // 1. Same-origin check against Origin and Referer when present
     const host = request.headers.get("host");
+    const origin = request.headers.get("origin");
+    const referer = request.headers.get("referer");
+
     if (origin && host) {
         try {
             if (new URL(origin).host !== host) {
-                return NextResponse.json(
-                    { tracked: false },
-                    { status: 403 },
-                );
+                return NextResponse.json({ tracked: false }, { status: 403 });
+            }
+        } catch {
+            return NextResponse.json({ tracked: false }, { status: 400 });
+        }
+    } else if (referer && host) {
+        try {
+            if (new URL(referer).host !== host) {
+                return NextResponse.json({ tracked: false }, { status: 403 });
             }
         } catch {
             return NextResponse.json({ tracked: false }, { status: 400 });
         }
     }
 
-    // 2. Ignore obvious bots/crawlers
+    // 2. Ignore missing or obvious bot/crawler User-Agents
     const userAgent = request.headers.get("user-agent") ?? "";
     if (!userAgent || BOT_UA_REGEX.test(userAgent)) {
         return NextResponse.json({ tracked: false }, { status: 200 });
@@ -104,8 +127,11 @@ export async function POST(request: NextRequest) {
 
     // 4. Per-IP burst protection
     const ip =
+        request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() ||
+        request.headers.get("x-real-ip")?.trim() ||
         request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
         "unknown";
+
     if (isIpRateLimited(ip)) {
         return NextResponse.json({ tracked: false }, { status: 200 });
     }
